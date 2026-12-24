@@ -1,3 +1,7 @@
+The libraries are used unchanged, apart from a removed debugging link. Their source, including ical.js under MPL 2.0,
+is on npmjs.com under the names and versions in the files.
+
+
 fullcalendar
 ========================================
 MIT License
