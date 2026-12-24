@@ -1,0 +1,167 @@
+/* The sign-in window and admin mode.
+   An app may name its own colors: --ink, --sheet, --soft, --line, --you (its accent), --on-solid (text on the accent)
+   and --bad. login.js reads them, checks that they can be read, and otherwise takes the colors of the page.
+   `:is(#_, .login)` makes these rules stronger than an app's own, so that "button { ... }" there changes nothing here. */
+:where(.login) { --login-ink: var(--ink); --login-sheet: var(--sheet); --login-soft: var(--soft); --login-line: var(--line); --login-accent: var(--you); --login-on: var(--on-solid); --login-bad: var(--bad); }
+:is(#_, .login) *, :is(#_, .login) *::before, :is(#_, .login) *::after { all: revert; box-sizing: border-box; }
+:is(#_, .login) { font-family: inherit; font-size: 1rem; font-weight: 400; font-style: normal; line-height: 1.5; letter-spacing: normal; text-align: start; text-transform: none; color: var(--login-ink); }
+dialog:is(#_, .login) { box-sizing: border-box; width: min(34rem, calc(100vw - 2rem)); max-width: none; height: fit-content; max-height: calc(100dvh - 2rem); margin: auto; padding: 1.6rem; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--login-line); border-radius: 16px; background: var(--login-sheet); box-shadow: 0 24px 70px -24px rgb(0 0 0 / 0.5); }
+dialog:is(#_, .login)::backdrop { background: rgb(10 20 24 / 0.5); }
+
+/* Things inside a window */
+:is(#_, .login) :is(h2, h3, p, ul, dl, dd, blockquote) { margin: 0; padding: 0; }
+:is(#_, .login) h2 { margin: 0 2.5rem 0.8rem 0; font-size: 1.5rem; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+:is(#_, .login) h3 { margin: 0 0 0.5rem; font-size: 1.08rem; line-height: 1.3; font-weight: 650; }
+:is(#_, .login) [tabindex='-1']:focus { outline: none; }
+:is(#_, .login) p { margin: 0.6rem 0; overflow-wrap: anywhere; }
+:is(#_, .login) small { display: block; color: var(--login-soft); font-size: 0.88rem; }
+:is(#_, .login) form { display: grid; gap: 1rem; margin-top: 0.8rem; }
+:is(#_, .login) form > p { margin: 0; }
+:is(#_, .login) .login-field { display: grid; gap: 0.3rem; min-width: 0; }
+:is(#_, .login) label { font-weight: 600; }
+:is(#_, .login) :is(input:not([type='checkbox']), textarea, select) { font: inherit; color: var(--login-ink); width: 100%; min-width: 0; min-height: 2.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--login-soft); border-radius: 10px; background: var(--login-sheet); }
+:is(#_, .login) textarea { display: block; resize: vertical; }
+:is(#_, .login) input[readonly] { border-style: dashed; }
+:is(#_, .login) .login-secret { position: relative; }
+:is(#_, .login) .login-secret input { padding-right: 4.4rem; }
+:is(#_, .login) .login-secret .login-eye { position: absolute; inset: 1px 1px 1px auto; min-height: 0; border: 0; border-radius: 0 9px 9px 0; padding: 0 0.9rem; font-size: 0.9rem; color: var(--login-soft); }
+:is(#_, .login) .login-tick { display: flex; gap: 0.6rem; align-items: center; min-height: 2.75rem; font-weight: 400; cursor: pointer; }
+:is(#_, .login) .login-tick input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--login-accent); }
+:is(#_, .login) .login-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.8rem 0 0; }
+:is(#_, .login) form > .login-row { margin: 0; }
+:is(#_, .login) details { margin-top: 0.8rem; border-top: 1px solid var(--login-line); }
+:is(#_, .login) summary { cursor: pointer; padding: 0.8rem 0 0.4rem; font-weight: 600; }
+
+/* Buttons */
+:is(#_, .login) :is(button, a) { font: inherit; line-height: 1.35; text-align: center; color: var(--login-ink); background: none; border: 1px solid var(--login-soft); border-radius: 10px; min-height: 2.75rem; padding: 0.45rem 1rem; cursor: pointer; text-decoration: none; }
+:is(#_, .login) a { display: inline-flex; align-items: center; }
+:is(#_, .login) :is(button, a):hover { background: var(--login-wash); }
+:is(#_, .login) .login-main { background: var(--login-accent); border-color: var(--login-accent); color: var(--login-on); font-weight: 650; }
+:is(#_, .login) .login-main:hover { background: var(--login-accent); filter: brightness(1.08); }
+:is(#_, .login) button.login-bad { border-color: var(--login-bad); color: var(--login-bad); }
+:is(#_, .login) button.login-quiet { border-color: transparent; color: var(--login-soft); }
+:is(#_, .login) .login-link { margin-inline: -0.2rem; border: 0; padding: 0 0.2rem; text-decoration: underline; text-underline-offset: 0.2em; }
+:is(#_, .login) .login-link:hover { background: none; text-decoration-thickness: 2px; }
+:is(#_, .login) .login-close { position: absolute; top: 0.8rem; right: 0.8rem; width: 2.75rem; padding: 0; border: 0; font-size: 1.6rem; line-height: 1; }
+:is(#_, .login)[data-busy], :is(#_, .login) [data-busy] { cursor: progress; }
+:is(#_, .login)[data-busy] button, :is(#_, .login) [data-busy] button { opacity: 0.65; cursor: progress; }
+:is(#_, .login) .login-wrong { color: var(--login-bad); font-weight: 550; }
+:is(#_, .login) .login-wrong:empty { display: none; }
+:is(#_, .login) .login-trap { position: absolute; left: -9999px; width: 1px; min-height: 0; }
+:is(#_, .login) [hidden] { display: none; }
+
+/* In the app: they take the color of the text around them */
+.login-open, .login-admin { font: inherit; color: inherit; background: none; border: 1px solid; border-color: color-mix(in srgb, currentColor 45%, transparent); border-radius: 10px; min-height: 2.75rem; max-width: 16rem; padding: 0.45rem 1rem; box-sizing: border-box; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.login-open:hover, .login-admin:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.login-admin { margin-inline-start: 0.5rem; }
+.login-admin[aria-pressed='true'] { outline: 2px solid; outline-offset: -4px; font-weight: 700; }
+.login-admin[hidden], .login-count[hidden] { display: none; }
+.login-hidden, :is(#_, .login) .login-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.login-count, :is(#_, .login) .login-count { display: inline-block; min-width: 1.45em; margin-inline-start: 0.45em; padding: 0 0.4em; border: 1px solid; border-radius: 99px; font-size: 0.8em; font-weight: 700; line-height: 1.4; text-align: center; }
+.login-open:focus-visible, .login-admin:focus-visible { outline: 3px solid; outline-offset: 2px; }
+:is(#_, .login) :focus-visible { outline: 3px solid var(--login-accent); outline-offset: 2px; }
+
+/* Messages from the owner */
+.login-news { position: fixed; z-index: 2147483000; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; gap: 0.5rem; width: min(34rem, calc(100vw - 2rem)); }
+.login-news:empty { display: none; }
+:is(#_, .login-news) > div { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.4rem 0.4rem 1rem; border: 1px solid var(--login-soft); border-radius: 12px; background: var(--login-sheet); box-shadow: 0 12px 40px -16px rgb(0 0 0 / 0.5); }
+:is(#_, .login-news) p { flex: 1; min-width: 0; }
+:is(#_, .login) button.login-link[aria-label^='Close'] { flex: none; width: 2.75rem; font-size: 1.4rem; text-decoration: none; }
+
+/* Admin mode: the whole screen, with its top turned inside out, so it never looks like the app */
+dialog:is(#_, .login-full) { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; padding: 0; overflow: hidden; }
+dialog:is(#_, .login-full)[open] { display: grid; grid-template: auto minmax(0, 1fr) / 13rem minmax(0, 1fr); }
+:is(#_, .login-full) > header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.5rem max(1.4rem, env(safe-area-inset-left)); background: var(--login-ink); color: var(--login-sheet); }
+:is(#_, .login-full) > header .login-row { margin: 0; flex-wrap: nowrap; }
+:is(#_, .login-full) > header button { color: inherit; border-color: currentColor; }
+:is(#_, .login-full) > header button:hover { background: none; text-decoration: underline; }
+:is(#_, .login-full) > header :focus-visible { outline-color: currentColor; }
+:is(#_, .login-full) > nav { display: grid; align-content: start; gap: 0.2rem; padding: 1.2rem 0.8rem; border-right: 1px solid var(--login-line); overflow: auto; }
+:is(#_, .login-full) > nav:empty { display: none; }
+:is(#_, .login-full) > nav:empty + main { grid-column: 1 / -1; }
+:is(#_, .login-full) > nav button { border-color: transparent; text-align: start; }
+:is(#_, .login-full) > nav button[aria-current] { background: var(--login-wash); font-weight: 700; box-shadow: inset 3px 0 var(--login-accent); }
+:is(#_, .login) .login-page { display: block; overflow: auto; overscroll-behavior: contain; padding: 1.8rem clamp(1rem, 4vw, 3rem) 6rem; }
+:is(#_, .login) .login-page > * { max-width: 46rem; }
+:is(#_, .login) .login-page h2 { margin-right: 0; font-size: 1.7rem; }
+:is(#_, .login) .login-page > section { margin-top: 2rem; }
+:is(#_, .login) .login-gate { max-width: 26rem; margin: 8vh auto 0; }
+:is(#_, .login) ul { list-style: none; }
+:is(#_, .login) .login-who { display: grid; min-width: 0; text-align: start; overflow-wrap: anywhere; }
+:is(#_, .login) .login-who > span { color: var(--login-soft); }
+:is(#_, .login) .login-cards { display: grid; gap: 0.8rem; margin-top: 1rem; }
+:is(#_, .login) .login-cards > li { padding: 1rem 1.1rem; border: 1px solid var(--login-line); border-radius: 14px; }
+:is(#_, .login) blockquote { margin: 0.7rem 0 0; padding-left: 0.8rem; border-left: 3px solid var(--login-line); white-space: pre-wrap; overflow-wrap: anywhere; }
+:is(#_, .login) .login-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; }
+:is(#_, .login) .login-line + .login-line { border-top: 1px solid var(--login-line); }
+:is(#_, .login) .login-line button { flex: none; }
+:is(#_, .login) .login-deck { margin-top: 1rem; border: 1px solid var(--login-line); border-radius: 14px; overflow: hidden; }
+:is(#_, .login) .login-deck > li + li { border-top: 1px solid var(--login-line); }
+:is(#_, .login) .login-deck > li > button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3.5rem; padding: 0.7rem 1.1rem; border: 0; border-radius: 0; text-align: start; }
+:is(#_, .login) .login-deck > li > button small { flex: none; }
+:is(#_, .login) .login-deck :focus-visible { outline-offset: -3px; }
+:is(#_, .login) .login-in { padding: 0 1.1rem 0.6rem; }
+:is(#_, .login) .login-none { padding: 1rem 1.1rem; color: var(--login-soft); }
+:is(#_, .login) :is(.login-ready, .login-sure) { margin-top: 1rem; padding: 0.7rem 1.1rem 1.1rem; border: 1px solid var(--login-accent); border-radius: 14px; }
+:is(#_, .login) .login-ready textarea { margin-top: 0.8rem; }
+:is(#_, .login) .login-sure { border-color: var(--login-bad); }
+:is(#_, .login) .login-note { padding: 0.8rem 1.1rem; border-radius: 12px; background: var(--login-wash); }
+:is(#_, .login) .login-alerts { display: grid; gap: 0.5rem; margin: 0 0 1.2rem; }
+:is(#_, .login) .login-alerts li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0.3rem 0.8rem 0.3rem 1rem; border-left: 4px solid var(--login-bad); border-radius: 4px 12px 12px 4px; background: var(--login-wash); }
+:is(#_, .login) .login-alerts span { flex: 1 1 16rem; padding: 0.4rem 0; }
+:is(#_, .login) .login-flip { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; padding: 0.9rem 0; }
+:is(#_, .login) .login-flip + .login-flip { border-top: 1px solid var(--login-line); }
+:is(#_, .login) .login-flip > button { flex: none; }
+:is(#_, .login) .login-switch { position: relative; width: 3.2rem; min-height: 1.9rem; height: 1.9rem; padding: 0; border: 2px solid var(--login-soft); border-radius: 99px; }
+/* The switch is drawn small, and the area to press is not. */
+:is(#_, .login) .login-switch::after { content: ''; position: absolute; inset: -0.55rem -0.3rem; }
+:is(#_, .login) .login-switch i { position: absolute; top: 0.2rem; left: 0.2rem; width: calc(1.5rem - 4px); height: calc(1.5rem - 4px); border-radius: 50%; background: var(--login-soft); transition: translate 0.18s; }
+:is(#_, .login) .login-switch[aria-checked='true'] { background: var(--login-accent); border-color: var(--login-accent); }
+:is(#_, .login) .login-switch[aria-checked='true'] i { translate: 1.3rem 0; background: var(--login-on); }
+:is(#_, .login) .login-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0 2rem; }
+:is(#_, .login) .login-apps .login-flip { border-top: 1px solid var(--login-line); padding: 0.6rem 0; }
+:is(#_, .login) .login-acts { display: grid; border-top: 1px solid var(--login-line); }
+:is(#_, .login) .login-acts > button { padding: 0.7rem 0.2rem; min-height: 3rem; border: 0; border-bottom: 1px solid var(--login-line); border-radius: 0; text-align: start; font-weight: 550; }
+:is(#_, .login) .login-acts > form { margin: 0; padding: 1rem 0; border-bottom: 1px solid var(--login-line); }
+:is(#_, .login) dl { display: grid; margin-top: 1rem; }
+:is(#_, .login) dl > div { display: flex; justify-content: space-between; gap: 1.2rem; padding: 0.6rem 0; border-top: 1px solid var(--login-line); }
+:is(#_, .login) dt { color: var(--login-soft); }
+:is(#_, .login) dd { text-align: end; min-width: 0; overflow-wrap: anywhere; }
+:is(#_, .login) .login-lines li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--login-line); }
+:is(#_, .login) .login-lines span { min-width: 0; overflow-wrap: anywhere; }
+:is(#_, .login) .login-lines time { flex: none; color: var(--login-soft); }
+:is(#_, .login) .login-look span { color: var(--login-bad); font-weight: 600; }
+:is(#_, .login) .login-toast { position: absolute; left: 50%; bottom: max(1.2rem, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 0.6rem; width: max-content; max-width: calc(100vw - 2rem); padding: 0.3rem 0.4rem 0.3rem 1.1rem; border-radius: 12px; background: var(--login-ink); color: var(--login-sheet); box-shadow: 0 12px 40px -12px rgb(0 0 0 / 0.6); }
+:is(#_, .login) .login-toast:empty { display: none; }
+:is(#_, .login) .login-toast button { flex: none; color: inherit; }
+:is(#_, .login) .login-toast span { min-width: 0; overflow-wrap: anywhere; padding: 0.4rem 0; }
+:is(#_, .login) .login-toast :focus-visible { outline-color: currentColor; }
+
+@media (max-width: 47rem) {
+  dialog:is(#_, .login) { padding: 1.2rem; }
+  dialog:is(#_, .login-full) { padding: 0; }
+  dialog:is(#_, .login-full)[open] { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  :is(#_, .login-full) > header { padding-left: 1rem; padding-right: 0.6rem; }
+  :is(#_, .login-full) > nav { display: flex; gap: 0; padding: 0 0.3rem; border-right: 0; border-bottom: 1px solid var(--login-line); overflow: auto; scrollbar-width: none; }
+  :is(#_, .login-full) > nav button { flex: 1 0 auto; text-align: center; padding: 0.4rem 0.3rem; border-radius: 0; font-size: 0.88rem; }
+  :is(#_, .login-full) > nav .login-count { margin-inline-start: 0.25em; }
+  :is(#_, .login) .login-when { display: none; }
+  :is(#_, .login) .login-cards button { padding-inline: 0.75rem; }
+  :is(#_, .login) .login-cards button.login-quiet { padding-inline: 0.4rem; }
+  :is(#_, .login-full) > nav button[aria-current] { background: none; box-shadow: inset 0 -3px var(--login-accent); }
+  :is(#_, .login) .login-page { padding-top: 1.2rem; }
+}
+/* A very low window, or a page made four times bigger: let everything scroll together. */
+@media (max-height: 26rem) {
+  dialog:is(#_, .login-full)[open] { overflow: auto; grid-template-rows: max-content; grid-auto-rows: max-content; align-content: start; }
+  :is(#_, .login) .login-page { overflow: visible; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog:is(#_, .login)[open] { opacity: 1; transform: none; transition: opacity 0.2s, transform 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); @starting-style { opacity: 0; transform: translateY(12px); } }
+}
+@media (prefers-reduced-motion: reduce) { :is(#_, .login) * { transition: none; } }
+@media (forced-colors: active) {
+  :is(#_, .login) .login-switch i { background: ButtonText; }
+  :is(#_, .login) .login-switch[aria-checked='true'] { background: Highlight; }
+  :is(#_, .login-full) > nav button[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
