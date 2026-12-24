@@ -1,0 +1,25 @@
+import {MARK_ON as A,MARK_OFF as B} from './engine/pdf-text.js';
+const t=(text,kind='text')=>({kind,text,page:0});
+export const sample={title:'How to listen to a paper',blocks:[
+  t('How to listen to a paper','heading'),
+  t('This short text shows what the app does. Press play and follow along. The sentence being read is marked, and the page moves with it.'),
+  t('What you see but do not hear','heading'),
+  t('Papers are written for the eye. Every few words there is a source (Marlow et al., 2019; Lind, 2021), a number in brackets [4, 7–9], or a small raised mark'+A+'1'+B+' that sends you to the bottom of the page. Read aloud, they bury the argument.'),
+  t('Here they stay on the page in grey, and the voice passes over them. If you want to hear them, turn them on under Listening.'),
+  t('1 This footnote is skipped too. Tap it and it is read once.','footnote'),
+  t('Some brackets carry meaning (but not this many), so those are always read. When the app is unsure, it reads.'),
+  t('Finding your way','heading'),
+  t('Tap any sentence to hear it from there. The arrows beside play go back or forward by one sentence. The list of sections takes you further.'),
+  t('You can stop at any time. Your place is saved with every sentence, for each document, so closing the page loses nothing.'),
+  t('Table 1. Minutes needed for ten pages, invented figures.','caption'),
+  t('Reading 28 min, Listening 34 min, Listening at 1.4 times 24 min','table'),
+  t('Leaving a mark','heading'),
+  t('When something matters, press the bookmark. It remembers the sentence. You can add a note now or later.'),
+  t('What it cannot do','heading'),
+  t('It cannot read pictures, and a scanned page is a picture. It does not read equations: it tells you there is one, and shows it.'),
+  t('E = α (T₁ − T₀)² + β','equation'),
+  t('A PDF keeps the place of each letter, not the order of reading. The app works the order out and is sometimes wrong. If sentences run into each other, open the page beside the text, or tell the app how many columns there are.'),
+  t('Your files stay on this device. When you are ready, go back and open one of your own.'),
+  t('References','heading'),
+  t('A. Marlow, B. Okafor and C. Lind. An invented study of listening. Journal of Invented Results, 2019.','reference'),
+]};
