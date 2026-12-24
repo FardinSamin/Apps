@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="GhostMode is a Windows app in development that shows, in plain words, what your apps keep doing after you close them. Try it on an invented PC.">
+  <meta name="theme-color" content="#0f1d33">
+  <title>GhostMode · You closed it. Is it still running?</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><a class="brand" href="#main"><img src="icon.svg" width="34" height="34" alt="">GhostMode</a>
+  <nav aria-label="Page"><a href="#demo">Try it</a><a href="#today">Check today</a><a href="#limits">Limits</a><a href="#state">Download</a></nav></header>
+<main id="main">
+  <section class="hero">
+    <div><h1>You closed it.<br>Is it still running?</h1>
+      <p class="lead">GhostMode is a Windows app that says in plain words what your other apps keep doing: running, starting by themselves, connecting. When it can’t tell, it says that too.</p>
+      <p class="acts"><a class="button" href="#demo">Try it on an invented PC</a><a class="link" href="#today">Check your own PC today</a></p>
+      <p class="state"><strong>There is no download yet.</strong> It has not been tested on a real Windows 11 PC.</p></div>
+    <div class="scene" aria-hidden="true">
+      <div class="win"><i></i><i></i><i></i><b>Quill Notes</b><span></span><span></span><span></span></div>
+      <svg class="ghost" viewBox="0 0 120 140"><path d="M12 62a48 48 0 0 1 96 0v66l-16-13-16 13-16-13-16 13-16-13-16 13z" fill="#8ff0d8"/><circle cx="44" cy="62" r="7" fill="#0f1d33"/><circle cx="78" cy="62" r="7" fill="#0f1d33"/></svg>
+      <p>Still here at 12:00&nbsp;PM</p>
+    </div>
+  </section>
+
+  <section id="demo" aria-labelledby="demoTitle">
+    <h2 id="demoTitle">Ask an invented PC</h2>
+    <p class="intro">A web page can’t look at your computer, and this one doesn’t try. The apps below are made up. The answers are not written by hand: the app’s own rules worked them out.</p>
+    <div class="frame">
+      <div class="bar"><span class="tagline"><b>Invented PC</b><span id="when"></span></span>
+        <label for="scenario">What if something can’t be read?</label><select id="scenario"></select></div>
+      <div id="stage"><noscript><p class="pad">The demo needs JavaScript. The rest of the page does not.</p></noscript></div>
+    </div>
+  </section>
+
+  <section id="today" aria-labelledby="todayTitle">
+    <h2 id="todayTitle">Four things to check today, without any app</h2>
+    <p class="intro">Windows can answer part of this by itself. For many people it is enough.</p>
+    <ol class="checks">
+      <li><h3>What starts by itself</h3><p>Open <b>Settings &gt; Apps &gt; Startup</b>. Switch off what you don’t need. Task Manager shows the same under <b>Startup apps</b>, with a rough cost for each.</p><a href="https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows" rel="noopener">Microsoft: startup apps</a></li>
+      <li><h3>What came in lately</h3><p>Open <b>Settings &gt; Apps &gt; Installed apps</b> and look at the dates. An update can move a date, so a new date is not always a new app.</p></li>
+      <li><h3>Who is using the microphone</h3><p>A microphone icon appears in the taskbar while an app uses it. Access is under <b>Settings &gt; Privacy &amp; security &gt; Microphone</b>. Some desktop apps may still reach it when the switches are off.</p><a href="https://support.microsoft.com/en-us/windows/privacy/windows-camera-microphone-and-privacy" rel="noopener">Microsoft: camera and microphone</a></li>
+      <li><h3>What stays after you close it</h3><p>Look at the small icons near the clock. Many apps can be closed from there, or have a setting such as “keep running when closed”. The Windows switch for background apps doesn’t cover ordinary desktop programs.</p><a href="https://support.microsoft.com/en-us/windows/privacy/windows-background-apps-and-your-privacy" rel="noopener">Microsoft: background apps</a></li>
+    </ol>
+    <div class="lookup"><h3 id="lookTitle">Saw a strange name?</h3><p>Sixteen programs that come with Windows, each described from a page by Microsoft.</p>
+      <label for="name">Name in Task Manager</label><input id="name" type="search" placeholder="RuntimeBroker" autocomplete="off" spellcheck="false"><div id="names" aria-live="polite"></div></div>
+  </section>
+
+  <section id="limits" aria-labelledby="limitsTitle">
+    <h2 id="limitsTitle">What it will never do</h2>
+    <div class="two"><ul class="never"><li>Call an app safe or dangerous.</li><li>Close, block or remove anything.</li><li>Look before you ask it a question.</li><li>Send anything, or look names up online.</li><li>Start with Windows, or hide near the clock.</li></ul>
+    <div><h3>And what it can’t see</h3><p>Which website an app reached, what was sent, or why. Short connections between two checks. Programs of other people on the same PC, and most that run as administrator. A quiet page never proves that nothing happened.</p>
+      <h3>Why not just Task Manager?</h3><p>Use it, if it answers your question. GhostMode adds three things: it compares before and after you install something, it can remember earlier days if you let it, and it says what it could not check.</p></div></div>
+  </section>
+
+  <section id="state" aria-labelledby="stateTitle">
+    <h2 id="stateTitle">Where it stands</h2>
+    <p class="big">Download: coming, not ready.</p>
+    <p>The app is written, and its rules are tested with invented PCs. Its Windows part has only run in Wine, a program that imitates Windows. <strong>Nobody has run it on a real Windows 11 PC</strong>, so a live answer could be missing or wrong. The microphone check is experimental. No one outside the project has tried to understand its answers.</p>
+    <p>A download will appear here after it has passed on real Windows. Until then, any file called GhostMode did not come from this page.</p>
+  </section>
+</main>
+<footer><p>This page saves nothing, connects to nothing and has no counters. The links to Microsoft open its own site.</p></footer>
+</body>
+</html>
