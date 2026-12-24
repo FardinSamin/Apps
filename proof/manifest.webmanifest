@@ -1,0 +1,10 @@
+{
+  "name": "Proof", "short_name": "Proof", "description": "Check that every claim in a research draft still matches its evidence.",
+  "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f7f8fa", "theme_color": "#f7f8fa",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
