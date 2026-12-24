@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="See which of your projects are shown to be finished, which are only said to be, and what to do next.">
+  <meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12161c" media="(prefers-color-scheme: dark)">
+  <title>REPovant · Finished, or only said to be?</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="familjen.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="#main"><img src="icon.svg" width="30" height="30" alt="">REPovant</a>
+  <nav aria-label="Page"><a href="#mine">Your projects</a><a href="#program">Windows program</a></nav>
+  <div id="account"></div>
+</header>
+<main id="main" tabindex="-1">
+  <section class="hero" aria-labelledby="title">
+    <h1 id="title">Finished,<br>or only said to be?</h1>
+    <div>
+      <p class="lead">With enough projects, “done” becomes something you remember saying. REPovant puts what you said next to what was found, and names one next step.</p>
+      <p class="acts"><a class="button" href="#mine">Sort your own projects</a></p>
+    </div>
+  </section>
+
+  <section id="demo" aria-labelledby="demoTitle">
+    <div class="sheet">
+      <div class="sheethead"><h2 id="demoTitle">Seven invented projects</h2><p id="tally" role="status"></p></div>
+      <div class="cols" aria-hidden="true"><span>Project</span><span>You said</span><span>What was found</span></div>
+      <ul id="rows" class="rows"><noscript><li class="pad">The demo and the list need JavaScript. The rest of the page does not.</li></noscript></ul>
+    </div>
+    <p class="note">The projects are made up. The verdicts are not: the program worked them out from small test folders, and the reasons are in its own words.</p>
+  </section>
+
+  <section id="mine" aria-labelledby="mineTitle">
+    <h2 id="mineTitle">Now your own</h2>
+    <p class="intro">One question at a time, a few seconds for each project. Nothing to install, and the names stay in this browser.</p>
+    <div id="desk"></div>
+    <p id="said" class="said" role="status"></p>
+  </section>
+
+  <section id="program" aria-labelledby="programTitle">
+    <h2 id="programTitle">What the Windows program adds</h2>
+    <p class="intro">In the list above, you are your own witness. The program reads your folders and GitHub repositories itself. It only reads, never writes, and everything stays on your computer.</p>
+    <figure><a href="projects.png"><img src="projects.png" width="2360" height="1280" loading="lazy" alt="The Projects page of the program: a table with the columns Project, You said, What was found, Status, Updated and Next, filled with the seven invented projects."></a>
+      <figcaption>The real program with the invented projects, drawn on a Linux computer. On Windows it will look different. Select the picture to see it larger.</figcaption></figure>
+    <h3>It has 26 pages. Three do most of the work</h3>
+    <dl class="pages">
+      <div><dt>Projects</dt><dd>What you said is finished, what was found, and the next step, for all of them at once.</dd></div>
+      <div><dt>Plan &amp; tasks</dt><dd>Say that something is done, and what would show it: a file, a test report, a number, or your own sign-off.</dd></div>
+      <div><dt>Overview</dt><dd>Come back to one project and see where you were.</dd></div>
+    </dl>
+    <div class="two">
+      <div><h3>What it can’t know</h3>
+        <ul><li>Whether finished work is any good, or whether anyone uses it.</li><li>Whether a test checks the right thing. “Shown” means that what you asked for was found.</li><li>Anything about a project if you never say what would show it.</li><li>Whether a quiet repository is finished or forgotten.</li></ul></div>
+      <div><h3>When a note is enough</h3>
+        <p>For a handful of projects, use a note. This is for the point where you no longer trust your own list, or where something else writes “done” for you. In <a href="https://arxiv.org/pdf/2611.25760" rel="noopener">one study</a>, 37% of 435 sampled reports by coding agents contained an unfaithful claim. It had not been peer reviewed when we read it, and its authors warn against using the figure as a general rate.</p></div>
+    </div>
+  </section>
+
+  <section id="state" aria-labelledby="stateTitle">
+    <h2 id="stateTitle">Where it stands</h2>
+    <p class="big">There is no download yet.</p>
+    <p>The program is written and passes its own tests on Linux. Its last automatic test on Windows was on 3 November 2026, and it has changed a lot since then. <strong>Nobody has used it for real work.</strong> It has read an imitation of GitHub, never the real one.</p>
+    <p>Whether it saves more time than it costs is not known. Two weeks of real use will decide that. A download will appear here after it has passed on Windows. Until then, any file called REPovant did not come from this page.</p>
+  </section>
+</main>
+<footer><p>This page has no counters and loads nothing from other sites. It saves only the list you make.</p><p id="fresh" hidden>A newer version of this page is ready. <button type="button" id="reload" class="link">Reload</button></p></footer>
+</body>
+</html>
