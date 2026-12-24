@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Before you put a task down, leave one line about what to do first when you are back. It stays in your browser. No account.">
+  <meta name="theme-color" content="#f4f6ff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1130" media="(prefers-color-scheme: dark)">
+  <title>Afterimage</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="schibsted.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="#/"><img src="icon.svg" width="32" height="32" alt="">Afterimage</a>
+  <nav aria-label="Pages"><a href="#/" data-view="lines">Lines</a><a href="#/windows" data-view="windows">Windows app</a><a href="#/about" data-view="about">About</a></nav>
+</header>
+<noscript><p class="wrap">Afterimage lets you leave one line about what to do first when you come back to a task. It keeps the line in your browser, so it needs JavaScript.</p></noscript>
+
+<main id="main" tabindex="-1">
+<section id="lines" class="wrap" hidden aria-labelledby="linesTitle">
+  <div class="lead">
+    <h1 id="linesTitle" tabindex="-1">Leave yourself a line before you go.</h1>
+    <p id="intro">You will be back in a day or a week, and the thread will be gone. Write down what you will do first. It will be here.</p>
+    <button type="button" class="button" id="start" hidden>Put a task down</button>
+  </div>
+  <div id="trouble" class="trouble" role="alert" hidden></div>
+  <form id="form" class="note" novalidate>
+    <h2 id="formTitle" hidden></h2>
+    <label class="big" for="next">When I’m back, first I’ll…</label>
+    <textarea id="next" dir="auto" name="next" rows="3" maxlength="500" required aria-describedby="nextHelp nextError" placeholder="check whether Table 2 counts windows or devices"></textarea>
+    <p id="nextError" class="error" hidden>Write one line first. Even a few words will do.</p>
+    <p id="nextHelp" class="help">Small enough to start without thinking.</p>
+    <label for="name">Task <span>optional</span></label>
+    <input id="name" dir="auto" name="name" maxlength="100" autocomplete="off">
+    <details id="more"><summary>Add what’s in the way, or where things are</summary>
+      <label for="blocker">In the way</label>
+      <input id="blocker" dir="auto" name="blocker" maxlength="300" autocomplete="off">
+      <label for="where">Where things are</label>
+      <textarea id="where" dir="auto" name="where" rows="2" maxlength="1000" aria-describedby="whereHelp"></textarea>
+      <p id="whereHelp" class="help">Files, pages or links, one on each line.</p>
+    </details>
+    <div class="row"><button class="button" id="save">Leave it here</button><button type="button" class="quiet" id="cancel" hidden>Cancel</button><button type="button" class="quiet" id="clear" hidden>Clear</button></div>
+    <p class="help kept">Saved only in this browser. Anyone who uses it can read this.</p>
+  </form>
+  <aside id="example" class="example" aria-labelledby="exampleTitle">
+    <h2 id="exampleTitle">What waits for you <span>Example</span></h2>
+    <div class="card"><p class="age"><i class="mark d4" aria-hidden="true"></i>Left 4 days ago</p><h3>Methods review</h3>
+      <p class="step">Check whether Table 2 counts windows or devices.</p>
+      <dl><dt>In the way</dt><dd>The paper never says what a device is</dd><dt>Where things are</dt><dd>Measurement paper.pdf, page 7</dd></dl></div>
+  </aside>
+  <div id="have" hidden>
+    <div id="finder" class="finder" hidden><label for="find">Find a line</label><input id="find" type="search" autocomplete="off"></div>
+    <h2 class="sr">Your lines</h2><p id="count" class="help" role="status"></p>
+    <ul id="open" class="cards"></ul>
+    <details id="doneBox" class="done" hidden><summary id="doneTitle"></summary><ul id="done"></ul></details>
+  </div>
+  <section id="keep" class="keep" hidden aria-labelledby="keepTitle">
+    <h2 id="keepTitle">Keep your lines safe</h2>
+    <p id="keepText"></p>
+    <div class="row"><button type="button" class="plain" id="backup">Save a backup</button><button type="button" class="plain" id="restore">Restore a backup</button><button type="button" class="quiet danger" id="erase">Erase everything</button></div>
+  </section>
+  <p id="restoreOnly" class="help center">Have a backup? <button type="button" class="text" id="restore2">Restore it</button></p>
+  <input id="file" type="file" accept=".json,application/json" hidden aria-label="Backup file" tabindex="-1">
+</section>
+
+<section id="windows" class="wrap" hidden aria-labelledby="winTitle">
+  <div class="lead"><h1 id="winTitle" tabindex="-1">One line is what you meant. The app adds what you did.</h1>
+    <p>Afterimage for Windows is a private timeline of the programs you choose. When you come back to a project, it shows your line next to the last work it saw.</p>
+    <p class="status"><b>Download: coming.</b> It has never run on a real Windows PC.</p></div>
+  <section class="demo" aria-labelledby="demoTitle">
+    <div class="demoTop"><h2 id="demoTitle">Rewind an invented afternoon</h2><p>Thursday 17 December 2026, 2:00 to 2:30 PM. Nobody real worked on this. The app’s own rules wrote every answer.</p></div>
+    <div id="stage"></div>
+  </section>
+  <div class="two">
+    <section><h2>What it keeps</h2><ul class="ticks"><li>The programs you approved, by the name you gave them, and when they were in front.</li><li>The project you said you were working on.</li><li>Lines, notes and links you save yourself.</li></ul><p>Recording is off each time it starts. The history stays on your PC, encrypted.</p></section>
+    <section><h2>What it never takes</h2><ul class="crosses"><li>Pictures of your screen</li><li>What you type or copy</li><li>Window titles or file names</li><li>Pages you visit</li><li>Anything from programs you did not approve</li></ul></section>
+  </div>
+  <section class="plainText"><h2>Do you need it?</h2>
+    <p>Maybe not. If a line is enough to get you going again, <a href="#/">leave lines here</a> and skip the app. It is for the days when you forgot to write one, or when the line no longer makes sense.</p>
+    <h2>Where it stands</h2>
+    <p>The app is written. Its rules, storage and forgetting are tested on invented data. The parts that read Windows have only run in Wine, a program that imitates it, so lock, sleep, several screens and battery use are unproven. A download will appear here once it has passed on a real PC. Until then, any file called Afterimage did not come from this page.</p></section>
+</section>
+
+<section id="about" class="wrap narrow" hidden aria-labelledby="aboutTitle">
+  <h1 id="aboutTitle" tabindex="-1">What we know, and what we don’t</h1>
+  <h2>Does a line help?</h2>
+  <p>We don’t know yet whether it gets you back into a task sooner after a few days. We found no study that tested exactly that. These come closest:</p>
+  <ul class="studies">
+    <li><a href="https://www.washington.edu/news/2018/01/16/task-interrupted-a-plan-for-returning-helps-you-move-on/" rel="noopener noreferrer">People who wrote down where to resume</a> did better on the task that interrupted them. Nobody checked how they did when they came back. That is why this page asks for your first step and for what is in the way.</li>
+    <li><a href="https://interruptions.net/literature/Trafton-IJHCS03.pdf" rel="noopener noreferrer">People given eight seconds before an interruption</a> mostly used them to name their next action. It helped at first, and less with practice. The study had 17 people.</li>
+    <li><a href="https://www.microsoft.com/en-us/research/publication/evaluating-cues-for-resuming-interrupted-programming-tasks/" rel="noopener noreferrer">Programmers who saw a trail of what they had done</a> finished twice as often as those who had only their notes. That is the argument for the Windows app.</li>
+  </ul>
+  <h2>Where your lines are</h2>
+  <p>In this browser, on this device. The page has no account, no counters and no connection to a server that could receive them. Nobody can get them back for you either.</p>
+  <h2>How they can get lost</h2>
+  <p>Clearing your browser’s data removes them. A private window forgets them when you close it. Safari may delete them if you use it for seven days without opening this page. For anything that matters, save a backup or put the line in your calendar.</p>
+  <h2>Use it without internet</h2>
+  <p>After the first visit, the page also opens offline. To give it its own icon, look for <b>Install</b> or <b>Add to Home Screen</b> in your browser’s menu.</p>
+</section>
+</main>
+
+<div id="toast" class="toast" hidden><p id="toastText" role="status"></p><button type="button" id="undo" hidden>Undo</button><button type="button" id="closeToast" aria-label="Close message">×</button></div>
+
+<dialog id="calDialog" aria-labelledby="calTitle"><form method="dialog"><h2 id="calTitle">Put it in your calendar</h2><p>You get a file that calendar apps can open. The words of your line will be in it.</p>
+  <label for="when">Remind me on</label><input id="when" type="datetime-local" required aria-describedby="whenError"><p id="whenError" class="error" hidden>Choose a time that is still to come.</p>
+  <div class="row"><button class="button" id="calSave" value="save">Get the file</button><button class="quiet" value="cancel" formnovalidate>Cancel</button></div></form></dialog>
+<dialog id="eraseDialog" aria-labelledby="eraseTitle"><form method="dialog"><h2 id="eraseTitle">Erase everything?</h2><p id="eraseText"></p>
+  <div class="row"><button class="quiet" value="cancel" autofocus>Keep them</button><button class="button red" value="erase">Erase</button></div></form></dialog>
+</body>
+</html>
