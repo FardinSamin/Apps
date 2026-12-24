@@ -1,4 +1,4 @@
-import {S,$,$$,ico,h,btn,icon,select,actions,dialog,now,settings,local,fmt,cal,commit,handle,toast,confirmAction,host} from './common.mjs';
+import {S,$,$$,ico,h,btn,icon,select,actions,dialog,now,settings,local,fmt,cal,commit,handle,toast,confirmAction,host,dueNow,bellLabel} from './common.mjs';
 import {date,day,MIN,occurrences,changeEvent,taskBalance,duration} from './domain.mjs';
 import {eventForm} from './editors.mjs';
 import {busy,validatePlan} from './planner.mjs';
@@ -43,7 +43,7 @@ export function topbar() {
     ${icon('search','search','Search and commands  •  Ctrl K')}
     ${calendar?`<div class="seg">${['timeGridDay','timeGridWeek','dayGridMonth'].map(k=>btn('mode',views[k],'',S.mode===k?'active':'',k)).join('')}
     ${icon('moreviews','chevron-down','More calendar views','','extraView')}</div>`:''}
-    ${icon('alerts','bell','Reminders','','bell')}
+    ${icon('alerts','bell',bellLabel(),'',dueNow().length?'bell due':'bell')}
     ${calendar?icon('panel',S.panel?'panel-right-close':'panel-right-open','Toggle day details'):''}
     </header>`;
 }
@@ -51,7 +51,7 @@ function monthTitle(fc){
   const v=fc.view;
   const a=local(+v.currentStart),b=local(+v.currentEnd-1);
   if(S.mode==='multiMonthYear')return a.toFormat('yyyy');
-  if(innerWidth<=775&&a.month===b.month&&S.mode!=='timeGridDay')return a.toFormat('LLL yyyy');
+  if(innerWidth<=775&&S.mode!=='timeGridDay')return a.hasSame(b,'month')?a.toFormat(a.year===now().year?'LLL':'LLL yy'):a.toFormat('LLL')+'–'+b.toFormat('LLL');
   if(S.mode==='timeGridDay')return S.anchor.toFormat(innerWidth<=775?'LLL d':'LLL d, yyyy');
   if(a.year!==b.year)return a.toFormat('LLL yy')+' – '+b.toFormat('LLL yy');
   if(a.month!==b.month)return a.toFormat('LLL')+' – '+b.toFormat('LLL yyyy');
@@ -114,7 +114,7 @@ async function moved(info){
   }
   const from=a-(e.before||0)*MIN,to=b+(e.after||0)*MIN;
   const conflict=e.status!=='free'&&busy(S.db,from,to).some(o=>o.id!==e.id&&o.start<to&&o.end>from);
-  if(!await confirmAction('Change this occurrence?',e.title+' · '+local(a).toFormat('ccc, LLL d • HH:mm')+' – '+fmt(local(b))+
+  if(!await confirmAction('Change this occurrence?',e.title+' · '+local(a).toFormat('ccc, LLL d')+(all?' • All day':' • '+fmt(local(a))+' – '+fmt(local(b)))+
     (conflict?' • Overlaps another event.':''),'Apply'))return;
   await commit('Time changed',db=>changeEvent(db,e,patch,'one'));
 }
@@ -128,7 +128,7 @@ export function mountGrid(scroll) {
     initialView:S.mode,initialDate:S.anchor.toISODate(),headerToolbar:false,timeZone:s.zone,firstDay:s.first,
     views:{workWeek:{type:'timeGridWeek',weekends:false},rolling:{type:'timeGrid',duration:{days:3}},quarter:{type:'multiMonth',duration:{months:3}}},
     height:'100%',expandRows:false,nowIndicator:true,scrollTime:{seconds},scrollTimeReset:false,stickyHeaderDates:true,
-    eventShortHeight:42,longPressDelay:450,selectable:true,selectMirror:true,editable:true,
+    eventShortHeight:42,longPressDelay:450,selectable:true,selectMirror:true,editable:true,forceEventDuration:true,
     slotDuration:'00:15',slotLabelInterval:'01:00',snapDuration:'00:15',dayMaxEvents:true,eventTimeFormat:displayTime,displayEventEnd:innerWidth>=1450||innerWidth>775&&['timeGridDay','rolling'].includes(S.mode),
     slotLabelFormat:displayTime,allDayText:'All day',eventDisplay:'block',navLinks:true,
     dayHeaderContent:info=>{

@@ -186,6 +186,16 @@ export function alarms(db,now) {
   return rows.concat((db.snoozes||[]).filter(x=>!x.owner||live.has(x.owner))).filter(x=>x.at>now-86400000&&x.at<=now+60*86400000).sort((a,b)=>a.at-b.at);
 }
 
+export function nextRound(t,now) {
+  const from=now.startOf('day').plus({[t.routine+'s']:1});
+  let due=null;
+  if(t.due){
+    const {hour,minute}=date(t.due,now.zoneName);
+    due=+(hour||minute?from.set({hour,minute}):from.plus({days:1}));
+  }
+  return {earliest:+from,due};
+}
+
 export function removeTask(db,id) {
   assert(!db.tasks.some(t=>t.depends===id),'Another task depends on this one. Remove that dependency first.');
   assert(db.timer?.task!==id,'Stop the active timer first.');

@@ -56,7 +56,7 @@ S.signal=action=>{
   if(S.locked)return;
   if(action==='create')actions.event();
   if(action==='due'){
-    if(!$('dialog[open]'))actions.alerts();
+    if($('dialog[open]'))S.rang=true;else actions.alerts();
     refreshAlarms().catch(handle);
   }
 };

@@ -50,7 +50,10 @@ export function dialog(title,body,submit,fn,extra='',wide=false) {
     <section>${body}<div class="error" role="alert" hidden></div></section>
     ${submit||extra?`<footer>${extra}<span class="grow"></span>${btn('close','Cancel','','plain')}${submit?`<button class="primary" type="submit">${h(submit)}</button>`:''}</footer>`:''}</form>`;
   document.body.append(d);
-  d.addEventListener('close',()=>d.remove());
+  d.addEventListener('close',()=>{
+    d.remove();
+    if(S.rang&&!S.locked&&!$('dialog[open]')){S.rang=false;actions.alerts();}
+  });
   d.oncancel=ev=>{if(d.dataset.working)ev.preventDefault();};
   d.querySelector('form').onsubmit=async ev=>{
     ev.preventDefault();
@@ -79,12 +82,19 @@ document.addEventListener('click',async e=>{
   try{await actions[b.dataset.act]?.(b.dataset.id,b,e);}catch(err){handle(err);}
 });
 
+export const dueNow=()=>S.queue.filter(x=>x.at<=Date.now()&&!S.db.dismissed?.includes(x.id+'@'+x.at));
+export const bellLabel=()=>{const n=dueNow().length;return n?'Reminders, '+n+' due':'Reminders';};
+export function markBell() {
+  const b=$('.bell');
+  if(!b||!S.db)return;
+  b.classList.toggle('due',dueNow().length>0);b.title=bellLabel();b.setAttribute('aria-label',b.title);
+}
 export async function refreshAlarms() {
   if(!S.db)return;
   const current=Date.now();
   S.queue=alarms(S.db,current);
   const times=[...new Set(S.queue.map(a=>a.at).filter(at=>at>current))].slice(0,64);
-  S.pending=times.length;
+  S.pending=times.length;markBell();
   S.native=await bridge('alarms',{times});
 }
 export async function commit(label,mutate,{password,undo=true}={}) {
@@ -123,7 +133,7 @@ export async function unlock(secret) {
   S.render();await refreshAlarms();
 }
 export function clearView() {
-  S.locked=true;S.pending=0;S.only='';
+  S.locked=true;S.rang=false;S.pending=0;S.only='';
   S.calendar?.destroy();
   Object.assign(S,{db:null,calendar:null,queue:[],undo:null,draft:null,project:'',filter:'',focus:null,view:'calendar'});
   $$('dialog').forEach(d=>d.close());

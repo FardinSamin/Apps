@@ -1,6 +1,6 @@
 import ICAL from './ical.js';
 import {S,$,$$,h,ico,icon,field,select,check,pair,btn,dialog,confirmAction,actions,settings,local,fmt,
-  cal,task,zones,commit,bridge,clearView,toast,handle,now,host} from './common.mjs';
+  cal,task,zones,commit,bridge,clearView,toast,handle,now,host,dueNow} from './common.mjs';
 import {verify,day,MIN,uid,occurrences} from './domain.mjs';
 import {preview,importRows,exportCalendar} from './calendar-file.mjs';
 import {taskRow,eventRow,views} from './calendar.mjs';
@@ -99,7 +99,7 @@ async function restore(json) {
     for(const key of Object.keys(db))delete db[key];
     Object.assign(db,data);
   });
-  S.mode=settings().view;S.anchor=now();S.mini=S.anchor;S.project='';S.only='';actions.view('calendar');
+  S.mode=host.opening(settings().view);S.anchor=now();S.mini=S.anchor;S.project='';S.only='';actions.view('calendar');
 }
 actions.restore=()=>dialog('Restore encrypted backup','<p>Enter the backup passphrase, then choose the .sched file.</p>'+pass(false),'Preview backup',async f=>{
   const json=await bridge('restore',{secret:f.secret});
@@ -130,7 +130,7 @@ actions.export=()=>dialog('Export events',
   });
 actions.alerts=()=>{
   const time=Date.now();
-  const due=S.queue.filter(x=>x.at<=time&&!S.db.dismissed?.includes(x.id+'@'+x.at));
+  const due=dueNow();
   const upcoming=S.queue.filter(x=>x.at>time);
   const row=(a,i)=>`<div class="row"><div class="grow"><strong>${h(a.title)}</strong><small>${local(a.at).toFormat('ccc, LLL d')} · ${fmt(local(a.at))}</small></div>
     ${a.at<=time?icon('snooze','alarm-clock-plus','Snooze 10 minutes',i)+icon('dismiss','check','Dismiss',i):''}</div>`;

@@ -97,3 +97,6 @@ button{touch-action:manipulation}
 }
 @media(max-width:360px){.pair{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:925px) and (min-width:776px){#app:not(.collapsed):has(aside)::before{content:"";position:fixed;inset:0;z-index:45;background:#15172c33}}
+/* Narrow phones keep the month readable */
+@media(max-width:380px){.bar h1#barTitle{font-size:16px}.bar .dateNav .outline{padding:3px 4px}}
+@media(max-width:345px){.bar:has(.dateNav) [data-act=search]{display:none}}

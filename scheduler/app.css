@@ -108,7 +108,8 @@ nav button.active,.sideEnd button.active,nav .active svg{color:var(--selected);f
 .seg button{font-size:13px;min-height:28px;padding:4px 14px;color:var(--muted);border-radius:6px}
 .seg button.active{color:var(--selected);background:var(--bg);box-shadow:0 1px 4px #2c275221}
 .seg .icon{height:27px;padding:2px;width:26px}
-.bar .bell{margin-left:3px}
+.bar .bell{margin-left:3px;position:relative}
+.bell.due::after{content:"";position:absolute;top:calc(50% - 11px);left:calc(50% + 3px);width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);box-sizing:content-box}
 .schedule{display:flex;flex:1;min-height:0}
 #grid{flex:1;min-width:0}
 #detail{width:274px;flex-shrink:0;overflow:auto;scrollbar-width:thin;border-left:1px solid var(--line)}

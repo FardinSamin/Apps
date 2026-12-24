@@ -1,7 +1,7 @@
 import {S,$,$$,btn,icon,ico,h,field,select,notes,check,pair,dialog,confirmAction,settings,local,fmt,dtval,
   zones,task,cal,actions,bridge,commit,toast,handle,now,host} from './common.mjs';
-import {MIN,uid,day,date,wall,changeEvent,occurrences,repeats,colors,removeTask,taskBalance,duration} from './domain.mjs';
-import {capture} from './capture.mjs';
+import {MIN,uid,day,date,wall,changeEvent,occurrences,repeats,colors,removeTask,nextRound,taskBalance,duration} from './domain.mjs';
+import {capture,deadline} from './capture.mjs';
 import {busy,plan,laterSlot,validatePlan} from './planner.mjs';
 
 const minutes=[[-1,'No reminder'],[0,'At start'],[5,'5 minutes before'],[10,'10 minutes before'],[15,'15 minutes before'],[30,'30 minutes before'],[60,'1 hour before'],[1440,'1 day before']];
@@ -73,6 +73,9 @@ export function eventForm(existing=null,init={}) {
         location:updated.location,reminder:updated.reminder,length:Math.round((z-a)/MIN)});
     });
   },(existing?btn('delete','Delete','trash-2','danger'):'')+(focus&&existing&&e.start>Date.now()?btn('later','Find later','','plain',e.id):'')+(focus?btn('work','Task','list-checks','plain',focus.id):''),true);
+  const typed=name=>day($('[name='+name+']',d).value,'UTC');
+  let span=dtgap();
+  function dtgap(){const n=+typed('end')-+typed('start');return n>0?n:null;}
   const toggle=()=>{
     const all=$('[name=all]',d)?.checked;
     $('.dates',d).hidden=!!all;$('.days',d).hidden=!all;
@@ -87,9 +90,10 @@ export function eventForm(existing=null,init={}) {
       if(last.value<ev.target.value)last.value=ev.target.value;
     }
     if(ev.target.name==='start') {
-      const t=day(ev.target.value,'UTC');
-      if(t.isValid)$('[name=end]',d).value=dtval(t.plus({milliseconds:+end-+start}));
+      const t=typed('start');
+      if(t.isValid&&span)$('[name=end]',d).value=dtval(t.plus({milliseconds:span}));
     }
+    if(ev.target.name==='end')span=dtgap()||span;
   };toggle();
   if(existing)$('[data-act=delete]',d).onclick=async()=>{
     if(await confirmAction('Delete event?',init.scope==='series'?'Delete the entire series?':init.scope==='following'?'Delete this and following events?':'Remove this event from your calendar?','Delete')){
@@ -187,10 +191,8 @@ actions.done=async (id,b)=>{
     if(row.done) {
       db.events=db.events.filter(e=>e.task!==id||e.start<=Date.now());
       if(row.routine&&!db.tasks.some(x=>x.previous===id)) {
-        const tomorrow=now().plus({[row.routine+'s']:1});
-        const due=row.due?+tomorrow.set({hour:local(row.due).hour,minute:local(row.due).minute}):null;
         db.tasks.push({...row,id:uid(),previous:id,created:Date.now(),done:null,steps:row.steps?.replaceAll('[x] ',''),
-          due,earliest:+tomorrow.startOf('day')});
+          ...nextRound(row,now())});
       }
     }
   });
@@ -212,10 +214,10 @@ actions.capture=(_,b)=>{
     <p class="hint">Try tomorrow, Friday, Jan 12, 2pm, 2-3pm, 45m or 2h. You review it before it is saved.</p>
     ${select('Capture as','kind',[['event','Event'],['task','Task']],'event')}
     ${S.db.templates.length?'<h4>Event templates</h4>'+S.db.templates.map((x,i)=>btn('template',x.title,'copy','plain',i)).join(''):''}`,'Preview',data=>{
-    const {title,when,length,dated}=capture(data.phrase,now());
+    const read=capture(data.phrase,now()),{title,when,length,dated}=read;
     d.close();
     if(data.kind==='event')eventForm(null,{title,start:+when,end:+when+length*MIN});
-    else taskForm(null,{title,due:dated?+when:null,minutes:length});
+    else taskForm(null,{title,due:dated?+deadline(read,settings().to,now()):null,minutes:length});
   });
 };
 actions.template=(id,b)=>{

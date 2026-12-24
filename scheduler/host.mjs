@@ -73,7 +73,10 @@ async function save(json,password) {
     const key=current(),ask=s.get(key);
     ask.onsuccess=()=>{
       const old=ask.result;
-      if((old?.revision??0)!==revision||next!==revision+1||!password&&old&&old.sealed!==record.sealed)return stop(new Error('STALE'));
+      if((old?.revision??0)!==revision||next!==revision+1||!password&&old&&old.sealed!==record.sealed){
+        setTimeout(()=>listener('changed'));
+        return stop(new Error('Another tab saved first. Its changes are loaded now, so please do that again.'));
+      }
       if(!sample){
         if(password)s.delete('previous');else if(old)s.put(old,'previous');
       }
@@ -108,7 +111,15 @@ function pick(accept) {
     document.body.append(input);input.click();
   });
 }
-export function download(name,bytes,type='application/octet-stream') {
+const apple=()=>navigator.standalone===true&&!!navigator.canShare;
+export async function handOver(name,bytes,type='application/octet-stream') {
+  if(!apple())return download(name,bytes,type);
+  const data={files:[new File([bytes],name,{type})]};
+  if(!navigator.canShare(data))return download(name,bytes,type);
+  const share=()=>navigator.share(data).then(()=>true,e=>{if(e.name==='AbortError')return false;throw e;});
+  try{return await share();}catch(e){if(e.name!=='NotAllowedError')throw e;return host.shareAgain(share);}
+}
+function download(name,bytes,type) {
   const url=URL.createObjectURL(new Blob([bytes],{type})),a=document.createElement('a');
   a.href=url;a.download=name;a.hidden=true;
   document.body.append(a);a.click();a.remove();
@@ -148,16 +159,17 @@ const jobs={
     if(f.bytes.length>2_000_000)throw new Error('Too large');
     return {name:f.name,bytes:toBase64(f.bytes)};
   },
-  saveFile:f=>download(f.name,Uint8Array.from(atob(f.bytes),c=>c.charCodeAt(0))),
-  export:f=>download(f.name||'scheduler-calendar-'+stampDay()+'.ics',f.text,'text/calendar'),
+  saveFile:f=>handOver(f.name,Uint8Array.from(atob(f.bytes),c=>c.charCodeAt(0))),
+  export:f=>handOver(f.name||'scheduler-calendar-'+stampDay()+'.ics',f.text,'text/calendar'),
   async backup(f){
     checkSecret(f.secret);
-    download('scheduler-backup-'+stampDay()+'.sched',await seal(f.json,await deriveKey(f.secret)));
+    if(!await handOver('scheduler-backup-'+stampDay()+'.sched',await seal(f.json,await deriveKey(f.secret))))return false;
     note.set('backup',Date.now());note.set('changes',0);note.set('later',null);
     return true;
   },
   async restore(f){const file=await pick('.sched');return file?readBackup(file,f.secret):null;},
-  async previous(){const r=await readRecord('previous');if(!r)throw new Error('There is no earlier version.');return decode(r);},
+  async previous(){const r=await readRecord('previous');if(!r)throw new Error('There is no earlier version.');
+    try{return await decode(r);}catch{throw new Error('The earlier version needs the passphrase it was saved with.');}},
   async adopt(f){
     const db=JSON.parse(f.json);
     await records('readwrite',s=>{s.put({revision:db.revision,sealed:false,data:f.json},'current');});
@@ -173,7 +185,7 @@ const jobs={
 let queue=Promise.resolve();
 export function bridge(cmd,fields={}) {
   const work=()=>jobs[cmd](fields);
-  if(['openIcs','attach','restore'].includes(cmd))return Promise.resolve().then(work);
+  if(['openIcs','attach','restore','backup','export','saveFile'].includes(cmd))return Promise.resolve().then(work);
   const run=queue.then(work);queue=run.catch(()=>{});return run;
 }
 

@@ -63,5 +63,10 @@ export function capture(phrase,now) {
     if(!date&&+when<=+now)when=at(start.plus({days:1}));
   } else if(date)when=date.hasSame(now,'day')?now.startOf('hour').plus({hours:1}):date.set({hour:9});
   else when=now.startOf('hour').plus({hours:1});
-  return {title,when,length:length??60,dated:!!date||clock!==null};
+  return {title,when,length:length??60,dated:!!date||clock!==null,day:clock===null?date:null};
+}
+export function deadline({when,day},to,now) {
+  if(!day)return when;
+  const [hour,minute]=to.split(':').map(Number),end=day.set({hour,minute});
+  return +end>+now?end:day.set({hour:23,minute:59});
 }

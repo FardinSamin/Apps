@@ -40,6 +40,12 @@ host.alarmExtra=()=>{
   return btn('alertsOn','Show alerts outside this page','bell-ring','tint');
 };
 
+host.shareAgain=share=>new Promise(resolve=>{
+  let done=false;
+  const d=dialog('Your file is ready','<p>Choose Save to Files, or send it somewhere you trust.</p>','Save file',async()=>{done=await share();});
+  d.addEventListener('close',()=>resolve(done));
+});
+
 /* Actions */
 actions.alertsOn=async(_,b)=>{
   const answer=Notification.permission==='granted'?'granted':await Notification.requestPermission();
@@ -56,7 +62,7 @@ let sharedLater;
 actions.copyOut=async id=>{
   const e=S.db.events.find(x=>x.id===id);
   if(!e)throw Error('Save the event first.');
-  await bridge('export',{name:'scheduler-event.ics',text:exportCalendar([e],Date.now(),{sequence:S.db.revision,utc:true})});
+  if(!await bridge('export',{name:'scheduler-event.ics',text:exportCalendar([e],Date.now(),{sequence:S.db.revision,utc:true})}))return;
   toast('Open the saved file to add it to your other calendar. It is a copy, so later changes stay here.');
 };
 actions.openSample=async()=>{
