@@ -1,7 +1,7 @@
 // Several apps can share this address, and caches are shared between them.
 // Read, write and delete only names that begin with our own prefix.
 const prefix = 'parallel-bellwater-'
-const cacheName = prefix + '93500eea9c43'
+const cacheName = prefix + 'b581cba036a3'
 const files = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png']
 
 self.addEventListener('install', event => {
