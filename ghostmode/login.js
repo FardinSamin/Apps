@@ -110,6 +110,8 @@ export function connect(api) {
     copies: () => ask('GET', '/copies'),
     missing: day => ask('GET', `/copies/${day}`),
     bringBack: (day, id) => post(`/copies/${day}`, { id }),
+    /** Shared clubs, for Legacy. See clubs/README.md. */
+    clubs: (method, path, body) => ask(method, `/clubs${path}`, body),
     work: app => ({ all: () => ask('GET', `/work/${app}`), save: (name, value) => ask('PUT', `/work/${app}/${name}`, value), remove: name => ask('DELETE', `/work/${app}/${name}`) }),
   }
 }
@@ -305,7 +307,7 @@ export function mountLogin({ app, name, api = '', slot, onChange, tools = false 
         el('details', {}, el('summary', {}, 'Change password'), form([password('Current password', 'old', 'current-password'), password('New password', 'next', 'new-password', LONG)], 'Change password',
           async v => { strong(v.next, me.email); await server.password(v.old, v.next); show('Password changed', text('Other devices have been signed out.'), row(button('Done', () => box.close(), 'login-main'))) })),
         el('details', {}, el('summary', {}, 'Sign out everywhere'), out),
-        !me.owner && el('details', {}, el('summary', {}, 'Delete my account'), text('This deletes your account and everything saved in it, for every app. It cannot be undone.'),
+        !me.owner && el('details', {}, el('summary', {}, 'Delete my account'), text(`This deletes your account and everything saved in it, for every app. It cannot be undone.${app === 'legacy' ? ' Clubs you share keep their records, without your name.' : ''}`),
           form([password('Your password', 'confirm', 'current-password')], 'Delete my account', async v => { await server.close(v.confirm); show('Your account is gone', text('Everything saved in it has been deleted. Locked safe copies that still hold it are gone within about a week.')) })))
       bound = me.id
     },
@@ -607,5 +609,5 @@ export function mountLogin({ app, name, api = '', slot, onChange, tools = false 
   }
   addEventListener('hashchange', visit)
   visit()
-  return { on: true, state, open: () => mainButton.click(), work: server.work(app) }
+  return { on: true, state, open: () => mainButton.click(), work: server.work(app), clubs: server.clubs }
 }

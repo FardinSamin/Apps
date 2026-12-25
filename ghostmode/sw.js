@@ -1,4 +1,4 @@
-const NAME='ghostmode-4761d7fe981d',FILES=["./","./demo.js","./icon-192.png","./icon-512.png","./icon-maskable.png","./icon.svg","./login.css","./login.js","./manifest.webmanifest","./settings.js","./site.css","./site.js"];
+const NAME='ghostmode-2ba5b2f110d7',FILES=["./","./demo.js","./icon-192.png","./icon-512.png","./icon-maskable.png","./icon.svg","./login.css","./login.js","./manifest.webmanifest","./settings.js","./site.css","./site.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(all=>Promise.all(all.filter(k=>k.startsWith('ghostmode-')&&k!==NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

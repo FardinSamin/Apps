@@ -1,1 +1,4 @@
-export default {server: ''};
+export default {
+  server: '',
+  home: '../index.html'
+};

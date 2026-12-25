@@ -8,6 +8,7 @@ a{color:var(--mint);text-underline-offset:.2em}
 button,input,select{font:inherit;color:inherit}
 .skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;color:#000;padding:10px 16px;z-index:9}
 .top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:calc(12px + env(safe-area-inset-top)) max(24px,calc((100vw - 1140px)/2)) 12px;background:var(--night)}
+.all-apps{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -20px 0 -12px;border-radius:10px;color:var(--read)}.all-apps:hover{color:#fff}.all-apps+.brand{margin-right:auto}
 .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:19px;color:#fff;text-decoration:none}
 nav{display:flex;gap:6px;margin-left:auto}nav a{color:var(--read);text-decoration:none;padding:9px 13px;border-radius:9px}nav a:hover{color:#fff;background:#1c2f4d}
 section{padding:78px max(24px,calc((100vw - 1140px)/2))}
@@ -75,7 +76,7 @@ footer{padding:28px max(24px,calc((100vw - 1140px)/2)) calc(36px + env(safe-area
 @media(max-width:900px){.hero,.two{grid-template-columns:minmax(0,1fr)}.scene{height:300px;max-width:430px}.checks,.apps{grid-template-columns:minmax(0,1fr)}.two{gap:34px}.harder{grid-template-columns:minmax(0,1fr)}
   .appList{display:flex;overflow-x:auto;gap:8px;padding:10px;scrollbar-width:thin}.appList li{flex:none}.appList button{border:1px solid var(--line);padding:8px 14px}.appList button[aria-current=true]{box-shadow:none;border-color:var(--green)}}
 @media(max-width:620px){
-  :root{font-size:16.5px}section{padding:56px 18px}.hero{padding-top:34px;padding-bottom:30px;gap:26px}.top{padding-left:18px;padding-right:10px;gap:8px}nav{gap:0}nav a{padding:10px 8px;font-size:15.5px}nav a:nth-child(3),nav a:nth-child(4){display:none}
+  :root{font-size:16.5px}section{padding:56px 18px}.hero{padding-top:34px;padding-bottom:30px;gap:26px}.top{padding-left:18px;padding-right:10px;gap:8px}nav a{white-space:nowrap}.all-apps{margin-right:-8px}.all-apps+.brand{font-size:17.5px;gap:8px}.all-apps~nav a{padding-inline:6px}nav{gap:0}nav a{padding:10px 8px;font-size:15.5px}nav a:nth-child(3),nav a:nth-child(4){display:none}
   .button{width:100%;text-align:center}.scene{height:250px}.scene .win{inset:0 6px 70px 0}.ghost{width:132px;right:14px;bottom:22px}.scene p{left:12px;bottom:24px}
   .story{grid-template-columns:minmax(0,1fr);gap:14px}.story li{border-top:0;border-left:2px solid #41587b;padding:0 0 0 14px}
   #demo{padding-left:0;padding-right:0}#demo>*{margin-left:18px;margin-right:18px}#demo>.frame{border-radius:0;margin:0}.bar{padding:10px 18px}
@@ -84,6 +85,6 @@ footer{padding:28px max(24px,calc((100vw - 1140px)/2)) calc(36px + env(safe-area
   #panel{padding:14px;gap:14px}.card{padding:18px}.count{padding:0}.count button{padding:12px 16px;gap:14px}.explain{padding:2px 16px 18px}.harder{padding:18px}
   dl{grid-template-columns:minmax(0,1fr);gap:2px}dd+dt{margin-top:10px}.checks li{padding:20px}
 }
-@media(max-width:380px){.brand{font-size:0;gap:0}.tabs button{padding:12px 6px;font-size:15px}}
+@media(max-width:380px){.brand,.all-apps+.brand{font-size:0;gap:0}.tabs button{padding:12px 6px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.ghost{animation:none}}
 @media(forced-colors:active){.card,.button,.bar b{border:1px solid}.tabs [aria-selected=true]{border-bottom-color:Highlight}}
