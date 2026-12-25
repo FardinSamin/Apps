@@ -29,7 +29,7 @@ function render(reset=false) {
     }
   }
   if(S.view==='tasks')$('[name=projectFilter]').onchange=e=>{S.project=e.target.value;render();};
-  icons();tick();
+  icons();host.drawn();tick();
 }
 S.render=render;
 actions.view=(name,b)=>{

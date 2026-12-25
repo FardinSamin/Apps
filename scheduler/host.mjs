@@ -13,25 +13,52 @@ export const inSample=()=>note.get('sample')==='1';
 const current=()=>inSample()?'sample':'current';
 
 let connection;
+const lost=()=>new Error('The browser lost its connection to storage. Nothing was changed. Try again. If that fails, copy what you typed, then close Scheduler fully and open it again.');
 function database() {
-  return connection??=new Promise((resolve,reject)=>{
-    let ask;
-    const blocked=()=>{connection=null;reject(new Error('This browser is not letting Scheduler save here. Private windows and strict settings can cause this.'));};
-    try{ask=indexedDB.open(ID+'-vault',1);}catch{return blocked();}
+  if(connection)return connection;
+  const mine=connection=new Promise((resolve,reject)=>{
+    let ask,late=false;
+    const fail=e=>{if(connection===mine)connection=null;reject(e);};
+    const blocked=()=>fail(new Error('This browser is not letting Scheduler save here. Private windows and strict settings can cause this.'));
+    const timer=setTimeout(()=>{late=true;fail(lost());},8000);
+    try{ask=indexedDB.open(ID+'-vault',1);}catch{clearTimeout(timer);return queueMicrotask(blocked);}
     ask.onupgradeneeded=()=>ask.result.createObjectStore('records');
-    ask.onsuccess=()=>{ask.result.onversionchange=()=>{ask.result.close();connection=null;};resolve(ask.result);};
-    ask.onerror=ask.onblocked=blocked;
+    ask.onsuccess=()=>{
+      clearTimeout(timer);
+      const db=ask.result;
+      if(late)return db.close();
+      const drop=()=>{if(connection===mine)connection=null;};
+      db.onversionchange=()=>{db.close();drop();};db.onclose=drop;
+      resolve(db);
+    };
+    ask.onerror=()=>{clearTimeout(timer);if(ask.error?.name==='UnknownError')fail(lost());else blocked();};
+    ask.onblocked=()=>{clearTimeout(timer);late=true;blocked();};
   });
+  return mine;
+}
+async function transaction(mode) {
+  for(let again=false;;again=true){
+    const used=database(),db=await used;
+    try{return db.transaction('records',mode,mode==='readwrite'?{durability:'strict'}:undefined);}
+    catch(e){
+      if(connection===used)connection=null;
+      if(again)throw lost();
+    }
+  }
 }
 async function records(mode,work) {
-  const db=await database();
+  const t=await transaction(mode);
   return new Promise((resolve,reject)=>{
-    const t=db.transaction('records',mode),store=t.objectStore('records');
+    const store=t.objectStore('records');
     let value,why;
     const stop=e=>{why=e;t.abort();};
     t.oncomplete=()=>resolve(value);
-    t.onabort=t.onerror=()=>reject(why||(t.error?.name==='QuotaExceededError'?
-      new Error('This device has no room left for Scheduler. Nothing was changed.'):new Error('The browser could not save. Nothing was changed.')));
+    t.onabort=()=>{
+      const name=t.error?.name;
+      if(!why&&name!=='QuotaExceededError')connection=null;
+      reject(why||(name==='QuotaExceededError'?new Error('This device has no room left for Scheduler. Nothing was changed.'):
+        name==='UnknownError'?lost():new Error('The browser could not save. Nothing was changed.')));
+    };
     work(store,x=>{value=x;},stop);
   });
 }

@@ -54,7 +54,11 @@ export function dialog(title,body,submit,fn,extra='',wide=false) {
     d.remove();
     if(S.rang&&!S.locked&&!$('dialog[open]')){S.rang=false;actions.alerts();}
   });
-  d.oncancel=ev=>{if(d.dataset.working)ev.preventDefault();};
+  if(fn)d.addEventListener('input',e=>{if(e.target.type!=='password')d.dataset.touched='true';});
+  d.oncancel=ev=>{
+    if(d.dataset.working||d.dataset.touched)ev.preventDefault();
+    if(d.dataset.touched&&!d.dataset.working)leave(d);
+  };
   d.querySelector('form').onsubmit=async ev=>{
     ev.preventDefault();
     if(!fn||d.dataset.working)return;
@@ -69,13 +73,24 @@ export function dialog(title,body,submit,fn,extra='',wide=false) {
   $('[autofocus]',d)?.focus();
   return d;
 }
+async function leave(d) {
+  if(d.dataset.asking)return;
+  d.dataset.asking='true';
+  if(await confirmAction('Discard what you typed?','This form has not been saved.','Discard'))d.close();
+  delete d.dataset.asking;
+}
 export function confirmAction(title,body,ok='Confirm') {
   return new Promise(resolve=>{
     const d=dialog(title,`<p>${h(body)}</p>`,ok,()=>{resolve(true);});
     d.addEventListener('close',()=>resolve(false));
   });
 }
-actions.close=(_,b)=>{const d=b.closest('dialog');if(!d.dataset.working)d.close();};
+actions.close=(_,b)=>{
+  const d=b.closest('dialog');
+  if(d.dataset.working)return;
+  if(b.classList.contains('icon')&&d.dataset.touched)return leave(d);
+  d.close();
+};
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');
   if(!b||b.disabled)return;

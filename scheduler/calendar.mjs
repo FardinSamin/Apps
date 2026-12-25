@@ -19,9 +19,9 @@ export function mini() {
   return `<div class="row miniHead"><strong class="grow">${d.toFormat('LLLL yyyy')}</strong>${icon('mprev','chevron-left','Previous month')}${icon('mnext','chevron-right','Next month')}</div><div class="miniGrid">${cells}</div>`;
 }
 export function sidebar() {
-  return `<div class="rail">${icon('collapse','panel-left-open','Expand sidebar')}${icon('newmenu','plus','Create','','primary')}
+  return `<div class="rail">${host.home()}${icon('collapse','panel-left-open','Expand sidebar')}${icon('newmenu','plus','Create','','primary')}
     ${['calendar','today','tasks','planner','insights'].map(k=>icon('view',code[k],label[k],k,S.view===k?'active':'')).join('')}
-    <span class="grow"></span>${icon('view',code.settings,'Settings','settings')}${icon('lock','shield-check','Vault protection')}</div><aside><div class="brand">${ico('calendar-check-2',24)}<strong>Scheduler</strong>${icon('collapse','panel-left-close','Collapse sidebar')}</div>
+    <span class="grow"></span>${icon('view',code.settings,'Settings','settings')}${icon('lock','shield-check','Vault protection')}</div><aside><div class="brand">${host.home()}${ico('calendar-check-2',24)}<strong>Scheduler</strong>${icon('collapse','panel-left-close','Collapse sidebar')}</div>
     <div class="create">${btn('event','New event','plus','primary')}${icon('newmenu','chevron-down','More ways to create')}</div>
     <nav>${['calendar','today','tasks','planner','insights'].map(k=>btn('view',label[k],code[k],S.view===k?'active':'',k)).join('')}</nav>
     <div class="mini">${mini()}</div>
@@ -30,7 +30,7 @@ export function sidebar() {
       <button data-act="toggle" data-id="${c.id}" class="grow" aria-pressed="${c.visible}">
       <span class="box" style="--color:${c.color}">${c.visible?ico('check',13):''}</span><span class="truncate">${h(c.name)}</span></button>
       ${icon('color','ellipsis','Edit '+c.name,c.id)}</div>`).join('')}</div>
-    <div class="sideEnd">${btn('view','Settings',code.settings,S.view==='settings'?'active':'','settings')}
+    <div class="sideEnd">${host.account()}${btn('view','Settings',code.settings,S.view==='settings'?'active':'','settings')}
     ${btn('lock',S.secure?'Lock scheduler':host.words.vault,'shield-check','vault')}</div></aside>`;
 }
 

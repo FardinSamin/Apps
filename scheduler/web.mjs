@@ -3,11 +3,23 @@ import {note,inSample,hasOwn} from './host.mjs';
 import {DT,verify} from './domain.mjs';
 import {exportCalendar} from './calendar-file.mjs';
 import {sampleWeek} from './sample.mjs';
+import {HOME_PAGE,SIGN_IN_ADDRESS} from './settings.mjs';
 
 const small=()=>innerWidth<=775,DAY=86400000;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let installer=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;});
+
+/* The way back to all the apps, and the account. Both are absent unless settings.mjs names an address. */
+host.home=()=>HOME_PAGE?`<a class="allApps" href="${h(HOME_PAGE)}" aria-label="All apps" title="All apps"><svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2.5" width="6.4" height="6.4" rx="1.8"/><rect x="11.1" y="2.5" width="6.4" height="6.4" rx="1.8"/><rect x="2.5" y="11.1" width="6.4" height="6.4" rx="1.8"/><rect x="11.1" y="11.1" width="6.4" height="6.4" rx="1.8" opacity=".45"/></svg></a>`:'';
+const slot=document.createElement('div');
+host.account=()=>SIGN_IN_ADDRESS?'<div class="account"></div>':'';
+host.drawn=()=>$('.account')?.append(slot);
+if(SIGN_IN_ADDRESS){
+  document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'login.css'}));
+  import('./login.js').then(({mountLogin})=>mountLogin({app:'scheduler',name:'Scheduler',api:SIGN_IN_ADDRESS,slot})).catch(()=>{});
+}
+addEventListener('beforeunload',e=>{if($('dialog[open][data-touched]'))e.preventDefault();});
 
 /* Hooks */
 host.tabs=()=>`<nav class="tabs5" aria-label="Main">${[['today','Today','sun'],['calendar','Calendar','calendar-days'],['+'],['tasks','Tasks','list-checks'],['planner','Planner','wand-sparkles']]
@@ -125,17 +137,17 @@ function welcome() {
   const block=(top,height,color,label)=>`<i style="top:${top}%;height:${height}%;--c:${color}">${label}</i>`;
   $('#app').className='';
   $('#app').innerHTML=`<main class="welcome"><div class="intro">
-    <div class="brandMark">${ico('calendar-check-2',24)}<strong>Scheduler</strong></div>
+    <div class="brandMark">${host.home()}${ico('calendar-check-2',24)}<strong>Scheduler</strong><span class="grow"></span>${host.account()}</div>
     <h1>See what fits before you say yes.</h1>
     <p class="lead">Put appointments and unfinished work in one week. Scheduler shows where the work can go, and you decide.</p>
     <div class="row wrapRow">${btn('openSample','Look at a sample week','','primary')}${btn('begin','Start my own','','outline')}</div>
-    <ul><li>${ico('lock-keyhole',17)}<span>Everything stays in this browser. No account, nothing sent.</span></li>
+    <ul><li>${ico('lock-keyhole',17)}<span>Everything stays in this browser. ${SIGN_IN_ADDRESS?'An account is never needed, and the calendar is never sent.':'No account, nothing sent.'}</span></li>
     <li>${ico('archive',17)}<span>Clearing the browser’s data deletes it, so save a backup now and then.</span></li>
     <li>${ico('bell',17)}<span>Reminders ring only while it is open. Keep your phone’s calendar for alarms.</span></li></ul>
     ${btn('openBackup','I have a backup','','link')}</div>
     <div class="picture" aria-hidden="true">${[['Mon',block(8,14,'#158577','Check-in')+block(30,34,'#2874c7','Report')],['Tue',block(18,20,'#158577','Seminar')+block(46,22,'#2874c7','Reading')],
       ['Wed',block(6,26,'#2874c7','Report')+block(40,16,'#6554db','Lunch')+block(64,20,'#2874c7','Report')]].map(([d,b])=>`<div><b>${d}</b><span>${b}</span></div>`).join('')}</div></main>`;
-  icons();
+  icons();host.drawn();
 }
 actions.begin=()=>{note.set('started',1);$('#app').innerHTML='<div class="loading">Opening Scheduler…</div>';return launch();};
 

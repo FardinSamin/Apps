@@ -4,6 +4,10 @@ h1,h2,h3,.brand strong{font-family:"Segoe UI Variable Display","Segoe UI",system
 button{touch-action:manipulation}
 .workspace{min-height:0}
 .wrapRow{flex-wrap:wrap}
+.allApps{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -9px 0 -12px;border-radius:10px;color:var(--muted)}.allApps:hover{color:var(--ink)}
+.brand>.allApps>svg,.brandMark>.allApps>svg{padding:0;width:20px;height:20px;background:none;color:inherit;box-shadow:none}
+.rail>.allApps{margin:-4px 0 -4px}
+.account{padding:2px 0 8px}.account>div{display:flex;gap:8px;flex-wrap:wrap}.brandMark .account{padding:0}
 .notice{display:flex;align-items:center;gap:12px;padding:9px 24px;background:#33286f;color:#fff;font-size:13.5px;line-height:1.45}
 .notice .textbtn{color:#fff;border:1px solid #ffffff70;padding:6px 13px;margin:0;white-space:nowrap}
 .notice .textbtn:hover{background:#ffffff22}

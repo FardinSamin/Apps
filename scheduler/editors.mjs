@@ -218,6 +218,7 @@ actions.capture=(_,b)=>{
     d.close();
     if(data.kind==='event')eventForm(null,{title,start:+when,end:+when+length*MIN});
     else taskForm(null,{title,due:dated?+deadline(read,settings().to,now()):null,minutes:length});
+    $$('dialog[open]').at(-1).dataset.touched='true';
   });
 };
 actions.template=(id,b)=>{
