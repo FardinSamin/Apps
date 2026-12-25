@@ -28,7 +28,7 @@ a{color:var(--accent)}
 
 #app{height:100%}
 .library{display:flex;flex-direction:column}
-.library .top{justify-content:space-between;padding-left:22px}
+.library .top{padding-left:22px}.space{flex:1}.allApps{display:grid;place-items:center;border-radius:10px;margin:0 0 0 -14px}.account{display:flex;gap:8px;margin-right:6px}
 .brand{display:flex;align-items:center;gap:11px;font-weight:650;font-size:17px}.brand img{border-radius:9px}
 .library main{flex:1;overflow:auto;padding:46px max(22px,calc((100vw - 780px)/2)) 60px}
 .hello{padding:5vh 0 6vh}
@@ -115,7 +115,7 @@ details{margin-top:12px}summary{min-height:44px;display:flex;align-items:center;
 @media(max-width:899px){#side{position:absolute;inset:0;width:auto;border:0;z-index:4}}
 @media(max-width:640px){
   .library main{padding-top:26px}.hello{padding-top:2vh}.hello .big{width:100%}.resume{padding:18px;gap:16px}.resume .disc{width:52px;height:52px}
-  .top{padding-left:4px;padding-right:4px;gap:0}.library .top{padding-left:18px}.top .tool{width:42px}
+  .top{padding-left:4px;padding-right:4px;gap:0}.library .top{padding-left:18px}.top .tool{width:42px}.top .allApps{width:44px;margin-left:-14px}
   article{padding:26px 20px 30vh}
   .player{grid-template-columns:auto 1fr;grid-template-areas:"keys keys" "who right";gap:4px 8px;padding:14px 12px calc(8px + env(safe-area-inset-bottom))}.keys{grid-area:keys;justify-content:center;gap:22px}.who{grid-area:who;max-width:38vw}.right{grid-area:right}.who small{display:none}.who{min-height:44px;justify-content:center;color:var(--soft)}
   .go{width:58px;height:58px}

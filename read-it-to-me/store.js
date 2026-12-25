@@ -5,13 +5,16 @@ const database=()=>connection??=new Promise((resolve,reject)=>{
   const no=()=>{connection=null;reject(new Error('blocked'));};
   let ask;try{ask=indexedDB.open(NAME,1);}catch{return no();}
   ask.onupgradeneeded=()=>{for(const s of STORES)ask.result.createObjectStore(s);};
-  ask.onsuccess=()=>{ask.result.onversionchange=()=>{ask.result.close();connection=null;};resolve(ask.result);};
+  ask.onsuccess=()=>{ask.result.onversionchange=()=>{ask.result.close();connection=null;};ask.result.onclose=()=>{connection=null;};resolve(ask.result);};
   ask.onerror=ask.onblocked=no;
 });
+async function open(mode){
+  try{return (await database()).transaction(STORES,mode);}catch(e){if(e.message==='blocked')throw e;connection=null;return (await database()).transaction(STORES,mode);}
+}
 async function run(mode,work){
-  const db=await database();
+  const t=await open(mode);
   return new Promise((resolve,reject)=>{
-    const t=db.transaction(STORES,mode);let value;
+    let value;
     t.oncomplete=()=>resolve(value);
     t.onerror=t.onabort=()=>reject(new Error(t.error?.name==='QuotaExceededError'?'full':'failed'));
     work(Object.fromEntries(STORES.map(s=>[s,t.objectStore(s)])),x=>{value=x;});
@@ -58,7 +61,7 @@ export async function readBackup(bytes,name='') {
     if(!/^[a-z0-9-]{4,80}$/.test(d?.id)||typeof d.title!=='string'||!['pdf','docx','epub','txt','md','sample'].includes(d.format))bad();
     const blocks=JSON.parse(await zip.text('texts/'+d.id+'.json')||'null');
     if(!Array.isArray(blocks)||!blocks.every(b=>KINDS.has(b?.kind)&&typeof b.text==='string'))bad();
-    const doc={id:d.id,title:d.title.slice(0,300),format:d.format,added:+d.added||Date.now(),opened:+d.opened||Date.now(),place:Math.max(0,d.place|0),words:String(d.words||''),count:d.count|0,done:!!d.done,columns:[0,1,2].includes(d.columns)?d.columns:0,info:{pages:d.info?.pages|0,twoColumns:(d.info?.twoColumns||[]).map(Number),empty:(d.info?.empty||[]).map(Number)}};
+    const doc={id:d.id,title:d.title.slice(0,300),format:d.format,added:+d.added||Date.now(),opened:+d.opened||Date.now(),place:Math.max(0,d.place|0),words:String(d.words||''),count:d.count|0,done:!!d.done,columns:[0,1,2].includes(d.columns)?d.columns:0,reading:d.reading|0,info:{pages:d.info?.pages|0,twoColumns:(d.info?.twoColumns||[]).map(Number),empty:(d.info?.empty||[]).map(Number)}};
     out.push({doc,blocks:blocks.map(b=>({kind:b.kind,text:b.text,page:b.page|0})),file:await zip.bytes('files/'+d.id+'.'+d.format)});
   }
   const ids=new Set(out.map(o=>o.doc.id));

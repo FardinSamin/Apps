@@ -1,6 +1,6 @@
 import {MARK_ON,MARK_OFF} from './pdf-text.js';
 
-export const KINDS={text:'Text',heading:'Headings',caption:'Figure and table captions',footnote:'Footnotes',table:'Tables',equation:'Equations',reference:'List of references'};
+export const KINDS={text:'Text',heading:'Headings',caption:'Figure and table captions',footnote:'Footnotes and side notes',table:'Tables and figure labels',equation:'Equations',reference:'List of references'};
 export const DEFAULT_SKIP={citations:true,caption:false,footnote:true,table:true,equation:false,reference:true};
 
 const NAME="(?:(?:van|von|de|der|den|del|della|di|da|la|le|el|al|bin|ten|ter|dos|du)\\s+|[Dd]['’])*[A-ZÀ-ÞŁŚŽČ][\\w.’'À-ÿ-]*(?:\\s+(?:van|von|de|der|del|la|le)?\\s*[A-ZÀ-Þ][\\w.’'À-ÿ-]*){0,3}";
@@ -27,7 +27,7 @@ export function quietParts(text,{citations=true}={}) {
   }
   for(let i=text.indexOf(MARK_ON);i>=0;i=text.indexOf(MARK_ON,i+1)){
     const end=text.indexOf(MARK_OFF,i),inside=text.slice(i+1,end<0?undefined:end);
-    const at=text[i-1]||'',word=/([A-Za-zÀ-ÿ]+)$/.exec(text.slice(0,i))?.[1]||'';
+    const head=text.slice(0,i).trimEnd(),at=/(?:^|\D)(?:1[6-9]|20)\d\d$/.test(head)&&/^[\d,–\s]{1,3}$/.test(inside)?'':head.at(-1)||'',word=/([A-Za-zÀ-ÿ]+)$/.exec(text.slice(0,i))?.[1]||'';
     const unit=/^(?:k|c|m|µ|n)?(?:m|s|g|L|Hz|W|J|N)$/.test(word);
     if(/^[\d,;\s–*†‡§¶a-e-]+$/.test(inside)&&!/\d/.test(at)&&!(unit&&/^[-–−]?\d$/.test(inside.trim())))found.push([i,end<0?text.length:end+1]);
   }
@@ -40,7 +40,7 @@ const swaps=[
   [/\bdoi:?\s*10\.\S+/gi,'a D O I'],[/\b10\.\d{4,9}\/\S+/g,'a D O I'],
   [/\bet\s+al\./g,'et al'],[/\be\.\s?g\.,?/g,'for example,'],[/\bi\.\s?e\.,?/g,'that is,'],[/\bcf\./g,'compare'],[/\bvs\.?(?=\s)/g,'versus'],[/\betc\./g,'et cetera'],[/\bw\.r\.t\./g,'with respect to'],
   [/\bFigs?\.\s*(?=S?\d)/g,m=>/^Figs/.test(m)?'Figures ':'Figure '],[/\bEqs?\.\s*(?=\(?\d)/g,m=>/^Eqs/.test(m)?'Equations ':'Equation '],[/\bSecs?\.\s*(?=\d)/g,'Section '],[/\bTabs?\.\s*(?=\d)/g,'Table '],[/\bRefs?\.\s*(?=\[?\d)/g,'Reference '],[/\bNo\.\s*(?=\d)/g,'Number '],[/\bapprox\./g,'approximately'],
-  [/(\d)\s*[–—]\s*(?=\d)/g,'$1 to '],[/\s+[–—]\s+|\s*—\s*/g,', '],
+  [/\d+(?:\s*[–—]\s*\d+)+/g,m=>{const p=m.split(/\s*[–—]\s*/);return p.join(p.length===2?' to ':' ');}],[/\s+[–—]\s+|\s*—\s*/g,', '],
   [/\s*±\s*/g,' plus or minus '],[/\s*≈\s*|(?<=\s|^)[~∼]\s*(?=\d)/g,' about '],[/\s*≤\s*/g,' at most '],[/\s*≥\s*/g,' at least '],[/\s*≠\s*/g,' is not equal to '],
   [/\s+<\s+|(?<=\w)\s*<\s*(?=[\d.])/g,' less than '],[/\s+>\s+|(?<=\w)\s*>\s*(?=[\d.])/g,' greater than '],[/\s+=\s+|(?<=\w)=(?=[−\w.-])/g,' equals '],
   [/(\d)\s*×\s*(?=\d)/g,'$1 times '],[/\s*→\s*/g,' to '],[/\s&\s/g,' and '],[/°\s?C\b/g,' degrees Celsius'],[/°\s?F\b/g,' degrees Fahrenheit'],
@@ -50,8 +50,8 @@ export function spoken(text,quiet=quietParts(text)) {
   let out='',at=0;
   for(const [a,b] of quiet){out+=text.slice(at,a)+(/[A-Za-z0-9]/.test(text[b]||'')&&!/\s$/.test(text.slice(at,a))?' ':'');at=b;}
   out+=text.slice(at);
-  out=out.replace(/\[(\d{1,3})\]/g,'reference $1').replace(new RegExp(MARK_ON+'2'+MARK_OFF,'g'),' squared').replace(new RegExp(MARK_ON+'3'+MARK_OFF,'g'),' cubed')
-    .replace(new RegExp('(\\d)'+MARK_ON+'([−–-]?)(\\d+)'+MARK_OFF,'g'),(_,d,sign,n)=>d+' to the '+(sign?'minus ':'')+n).replace(/[\uE000\uE001]/g,'');
+  out=out.replace(/\[(\d{1,3})\]/g,'reference $1').replace(new RegExp('(\\d)\\s*'+MARK_ON+'\\s*([−–-]?)\\s*(\\d+)\\s*'+MARK_OFF+'(?=(.?))','g'),(_,d,sign,n,next)=>d+(sign||+n>3?' to the '+(sign?'minus ':'')+n:n==='2'?' squared':n==='3'?' cubed':' to the '+n)+(/\w/.test(next)?' ':''))
+    .replace(new RegExp(MARK_ON+'\\s*([23])\\s*'+MARK_OFF+'(?=(.?))','g'),(_,n,next)=>(n==='2'?' squared':' cubed')+(/\w/.test(next)?' ':'')).replace(/[\uE000\uE001]/g,'');
   for(const [a,b] of swaps)out=out.replace(a,b);
   return out.replace(/\s+/g,' ').replace(/\s+([,;:!?]|\.(?!\d))/g,'$1').replace(/([,;:])\s*(?=[,;:]|\.(?!\d))/g,'').replace(/^[\s,;:]+/,'').trim();
 }

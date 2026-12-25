@@ -2,9 +2,10 @@ import * as store from './store.js';
 import {setting} from './store.js';
 import {Player,voices,hasOnline,onVoices} from './player.js';
 import {toSentences,saying,quietParts,clean,DEFAULT_SKIP,KINDS} from './engine/prepare.js';
-import {MARK_ON,MARK_OFF} from './engine/pdf-text.js';
+import {MARK_ON,MARK_OFF,READING} from './engine/pdf-text.js';
 import {readFile,pdfBlocks,openPdf} from './open.js';
 import {sample} from './sample.js';
+import {HOME_PAGE,SIGN_IN_ADDRESS} from './settings.js';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,6 +43,14 @@ const ask=(title,text,yes,danger=false)=>new Promise(done=>{
 });
 const explain=e=>e.message==='full'?'This device has no room left for more documents.':e.message==='blocked'||e.message==='failed'?'This browser is not letting the app save here. Private windows can cause this.':e.message;
 
+const allApps=()=>HOME_PAGE?`<a class="tool allApps" href="${h(HOME_PAGE)}" aria-label="All apps" title="All apps"><svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2.5" width="6.4" height="6.4" rx="1.8"/><rect x="11.1" y="2.5" width="6.4" height="6.4" rx="1.8"/><rect x="2.5" y="11.1" width="6.4" height="6.4" rx="1.8"/><rect x="11.1" y="11.1" width="6.4" height="6.4" rx="1.8" opacity=".45"/></svg></a>`:'';
+const account=document.createElement('div');account.className='account';
+if(SIGN_IN_ADDRESS){
+  document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'login.css'}));
+  import('./login.js').then(({mountLogin})=>mountLogin({app:'read-it-to-me',name:'Read It To Me',api:SIGN_IN_ADDRESS,slot:account})).catch(()=>{});
+}
+const PRIVATE=SIGN_IN_ADDRESS?'Files stay on this device. Signing in never sends them.':'Files stay on this device. The app has no way to send them anywhere.';
+
 const progress=d=>d.done?100:d.count?Math.min(99,Math.round(100*d.place/d.count)):0;
 const quietToast=()=>$('#toast').classList.remove('show');
 async function library() {
@@ -53,7 +62,7 @@ async function library() {
   const row=d=>`<li><button type="button" class="doc" data-act="read" data-id="${d.id}"><span class="spine ${d.format}">${h(d.format==='sample'?'TRY':d.format)}</span><span class="what"><strong>${h(d.title)}</strong>
     <small>${d.done?'Finished':d.place?'At '+progress(d)+'%':'Not started'}${d.info?.pages?' · '+d.info.pages+(d.info.pages===1?' page':' pages'):''}</small><span class="bar" aria-hidden="true"><i style="width:${progress(d)}%"></i></span></span></button>${tool('docMenu','more','More for '+d.title,{id:d.id})}</li>`;
   app.className='library';
-  app.innerHTML=`<header class="top"><div class="brand"><img src="icon.svg" alt="" width="34" height="34"><span>Read It To Me</span></div>${tool('settings','gear','Settings')}</header>
+  app.innerHTML=`<header class="top">${allApps()}<div class="brand"><img src="icon.svg" alt="" width="34" height="34"><span>Read It To Me</span></div><span class="space"></span>${tool('settings','gear','Settings')}</header>
     <main>${trouble?`<p class="alert" role="alert">${h(trouble)} You can still open and hear a file.</p>`:''}
     ${docs.length?`<div class="lead"><h1>${first?'Carry on listening':'Your library'}</h1>${button('open','Open a file',{icon:'add',cls:first?'soft':'main'})}</div>
       ${first?`<button type="button" class="resume" data-act="read" data-id="${first.id}" data-play="1"><span class="disc">${ico('play',30)}</span><span><strong>${h(first.title)}</strong><q>${h(first.words||'')}…</q><small>At ${progress(first)}%</small></span></button><h2>All documents</h2>`:''}
@@ -62,7 +71,8 @@ async function library() {
       <div class="acts">${button('open','Open a file',{icon:'add',cls:'main big'})}${button('trySample','Listen to a short sample',{icon:'play',cls:'soft big'})}</div>
       <p class="fine">PDF, Word, EPUB, text or Markdown. You can also drop a file here.</p></section>`}
     ${docs.length&&!own.length?'':docs.length&&!docs.some(d=>d.format==='sample')?`<p class="fine">${button('trySample','How to listen to a paper, a short sample',{cls:'link'})}</p>`:''}
-    <p class="private">${ico('lock',17)} Files stay on this device. The app has no way to send them anywhere.</p></main>`;
+    <p class="private">${ico('lock',17)} ${PRIVATE}</p></main>`;
+  if(SIGN_IN_ADDRESS)$('.space').after(account);
 }
 let opening=false;
 async function openFiles(files) {
@@ -74,7 +84,7 @@ async function openFiles(files) {
         const r=await readFile(f,(n,of)=>{const s=$('#step',wait);if(s)s.textContent=`Reading page ${n} of ${of}`;const b=$('.wait i',wait);if(b)b.style.width=100*n/of+'%';});
         const old=await store.getDoc(r.id).catch(()=>null);
         if(old){last={id:r.id};if(files.length===1)toast('You already have this one. Here is your place.');continue;}
-        const doc={id:r.id,title:clean(r.title),format:r.format,added:Date.now(),opened:Date.now(),place:0,words:'',count:toSentences(r.blocks).length,done:false,columns:0,info:r.info};
+        const doc={id:r.id,title:clean(r.title),format:r.format,added:Date.now(),opened:Date.now(),place:0,words:'',count:toSentences(r.blocks).length,done:false,columns:0,reading:READING,info:r.info};
         try{await store.addDoc(doc,r.blocks,r.bytes);last={id:r.id};navigator.storage?.persist?.().catch(()=>{});}
         catch(e){last={id:r.id,held:{doc,blocks:r.blocks,file:r.bytes}};toast(explain(e)+' It will be gone when you leave.');}
       }catch(e){wait.close();tell('“'+f.name.slice(0,80)+'” was not opened',e.message);if(files.length===1)return;}
@@ -84,12 +94,15 @@ async function openFiles(files) {
 }
 
 const wordsOf=i=>clean(S.sentences[i]?.text||'').slice(0,90);
-function findPlace(i,words) {
-  if(!words||wordsOf(i)===words)return Math.min(i,Math.max(0,S.sentences.length-1));
-  const key=words.slice(0,40);let best=-1;
-  S.sentences.forEach((s,n)=>{if(clean(s.text).startsWith(key)&&(best<0||Math.abs(n-i)<Math.abs(best-i)))best=n;});
-  if(best<0){const part=words.slice(0,24);S.sentences.forEach((s,n)=>{if(clean(s.text).includes(part)&&(best<0||Math.abs(n-i)<Math.abs(best-i)))best=n;});}
-  return best<0?Math.min(i,Math.max(0,S.sentences.length-1)):best;
+const findPlace=(i,words)=>near(S.sentences,i,words);
+function near(sentences,i,words) {
+  const last=Math.max(0,sentences.length-1);
+  if(!words||clean(sentences[i]?.text||'').slice(0,90)===words)return Math.min(i,last);
+  const find=test=>{let best=-1;sentences.forEach((s,n)=>{if(test(clean(s.text))&&(best<0||Math.abs(n-i)<Math.abs(best-i)))best=n;});return best;};
+  const parts=words.split(' '),runs=[words.slice(0,40),words.slice(0,24)];
+  for(let n=1;n+4<=parts.length;n++)runs.push(parts.slice(n,n+4).join(' '));
+  for(const [n,run] of runs.entries()){if(run.length<12&&n)continue;const best=find(t=>n?t.includes(run):t.startsWith(run));if(best>=0)return best;}
+  return Math.min(i,last);
 }
 function measure() {
   S.say=S.sentences.map(s=>saying(s,S.skip));
@@ -118,6 +131,7 @@ function textHtml() {
 async function read(id,{play=false,held=null}={}) {
   const found=held||{doc:await store.getDoc(id),blocks:await store.getText(id)};
   if(!found.doc||!found.blocks){toast('That document is no longer here.');return library();}
+  if(!held&&found.doc.format==='pdf'&&(found.doc.reading|0)<READING)await readAgain(found);
   closeReader();
   Object.assign(S,{view:'reader',doc:found.doc,blocks:found.blocks,unsaved:!!held,held,sentences:toSentences(found.blocks),follow:true,notes:held?[]:await store.listNotes(id)});
   measure();
@@ -146,6 +160,19 @@ async function read(id,{play=false,held=null}={}) {
   paper.focus({preventScroll:true});
   if(play)player.play();
 }
+async function readAgain(found) {
+  const {doc}=found,wait=dialog('Reading this paper again','<p role="status">The app now reads PDFs better. Your place and notes are kept.</p><div class="wait"><i></i></div>');
+  try{
+    const bytes=await store.getFile(doc.id);if(!bytes)return;
+    const {blocks,info}=await pdfBlocks(bytes,{columns:doc.columns||0,onPage:(n,of)=>{const b=$('.wait i',wait);if(b)b.style.width=100*n/of+'%';}});
+    if(!blocks.length)return;
+    const was=doc.count||toSentences(found.blocks).length,sentences=toSentences(blocks),place=near(sentences,Math.round(doc.place/Math.max(1,was)*sentences.length),doc.words);
+    const change={info,reading:READING,count:sentences.length,place,words:doc.words?clean(sentences[place]?.text||'').slice(0,90):''};
+    await store.putText(doc.id,blocks);await store.editDoc(doc.id,change);
+    found.blocks=blocks;Object.assign(doc,change);
+  }catch{/* The text it had still works. */}
+  finally{wait.close();}
+}
 function closeReader() {
   if(player){setting.set('pace',player.pace);player.close();player=null;}
   release();S.pdf?.then?.(p=>p?.loadingTask?.destroy?.()).catch(()=>{});S.pdf=null;S.side=null;S.doc=null;$$('dialog').forEach(d=>d.close());
@@ -173,7 +200,8 @@ function progressLine() {
   if(!player)return;
   const before=S.total[player.at-1]||0,rest=S.all-before;
   $('.player .line i').style.width=(S.all?100*before/S.all:0)+'%';
-  $('#left').textContent=S.doc.done?'Finished':minutes(rest/player.speed)+(rest?' left':'');
+  const time=minutes(rest/player.speed);
+  $('#left').textContent=S.doc.done?'Finished':innerWidth<641?time.replace('about ','≈ ').replace('under a minute','< 1 min'):time+(rest?' left':'');
   $('.rate').textContent=player.rate.toFixed(player.rate%1&&player.rate*10%1?2:1).replace(/\.0$/,'')+'×';
 }
 function onState() {
@@ -199,7 +227,10 @@ channel?.addEventListener('message',({data})=>{if(data.playing&&data.playing!==m
 let awake=null;
 async function hold(){if(!setting.get('awake',true)||awake)return;try{awake=await navigator.wakeLock?.request('screen');awake?.addEventListener('release',()=>{awake=null;});}catch{}}
 function release(){awake?.release?.();awake=null;}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&player?.playing)hold();});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&player?.playing)hold();
+  if(document.hidden)for(const n of S.notes||[])if(n.timer)keepNote(n);
+});
 
 const allowed=()=>({online:setting.get('online',false)});
 function chooseVoice() {
@@ -298,7 +329,7 @@ const actions={
   page(id){
     const n=+id||S.sentences[player.at]?.page||1;
     if(S.side==='page'&&!id)return side('');
-    drawn=0;side('page','Page '+n,`<div class="sheet"><p>Drawing the page</p></div><nav>${tool('pageStep','back','Page before',{id:-1})}${button('zoom','Larger',{cls:'soft'})}${tool('pageStep','back','Page after',{id:1,cls:'flip'})}</nav>`);drawPage(n);
+    drawn=0;side('page','Page '+n,`<div class="sheet" tabindex="0" role="region" aria-label="Original page"><p>Drawing the page</p></div><nav>${tool('pageStep','back','Page before',{id:-1})}${button('zoom','Larger',{cls:'soft'})}${tool('pageStep','back','Page after',{id:1,cls:'flip'})}</nav>`);drawPage(n);
   },
   pageStep(id){drawPage(Math.min(S.doc.info.pages,Math.max(1,drawn+ +id)));},
   zoom(_,b){const z=setting.get('zoom',1);setting.set('zoom',z>=2?1:z+.5);const n=drawn;drawn=0;drawPage(n);$('span',b).textContent=setting.get('zoom',1)>=2?'Fit':'Larger';},
@@ -335,7 +366,7 @@ const actions={
     const made=setting.get('backup',0);
     dialog('Settings',`<h3>Your library</h3><p>${made?'Last backup: '+new Date(made).toLocaleDateString(undefined,{dateStyle:'long'})+'.':'No backup yet.'} If this browser’s data is cleared, your places and notes go with it. Safari may do that after seven days of use without a visit, unless the app is installed.</p>
       <div class="acts">${button('backup','Save a backup',{cls:'main'})}${button('restore','Restore',{cls:'soft'})}${S.install?button('install','Install the app',{cls:'soft'}):''}</div>
-      <h3>Privacy</h3><p>Files, places and notes stay in this browser. The page is not allowed to connect to anything. Only online voices send text away, and they are off unless you allow them.</p>
+      <h3>Privacy</h3><p>Files, places and notes stay in this browser. ${SIGN_IN_ADDRESS?'The page may only connect to the sign-in, and never sends them there.':'The page is not allowed to connect to anything.'} Only online voices send text away, and they are off unless you allow them.</p>
       <h3>Limits</h3><p>PDFs do not store the order of reading, so the app works it out and can be wrong. Pictures, scans and equations are not read. A closed page or a locked phone stops the voice.</p>
       <p class="acts">${button('eraseAll','Erase everything here',{cls:'dangerText'})}<a href="licenses.txt" target="_blank" rel="noopener">Licenses</a></p>`);
   },
@@ -392,7 +423,7 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('input',e=>{const id=e.target.dataset?.note;if(!id)return;const n=S.notes.find(x=>x.id===id);if(!n)return;n.text=e.target.value;clearTimeout(n.timer);n.timer=setTimeout(()=>keepNote(n),300);});
-const keepNote=n=>{clearTimeout(n.timer);if(!S.unsaved)store.putNote({id:n.id,doc:n.doc,i:n.i,words:n.words,text:n.text,at:n.at}).catch(e=>toast(explain(e)));};
+const keepNote=n=>{clearTimeout(n.timer);n.timer=0;if(!S.unsaved)store.putNote({id:n.id,doc:n.doc,i:n.i,words:n.words,text:n.text,at:n.at}).catch(e=>toast(explain(e)));};
 document.addEventListener('focusout',e=>{const n=S.notes.find(x=>x.id===e.target.dataset?.note);if(n)keepNote(n);});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&S.side&&!$('dialog[open]')){side('');return;}

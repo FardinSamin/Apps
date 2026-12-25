@@ -4,6 +4,9 @@ const median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[
 const plain=s=>s.replace(/[\uE000\uE001]/g,'');
 const ligatures={'ﬀ':'ff','ﬁ':'fi','ﬂ':'fl','ﬃ':'ffi','ﬄ':'ffl','ﬅ':'st','ﬆ':'st'};
 const codes={'\x1B':'ff','\x1C':'fi','\x1D':'fl','\x1E':'ffi','\x1F':'ffl','\x0B':'ff','\x0C':'fi','\x0D':'fl','\x0E':'ffi','\x0F':'ffl','\x15':'–','\x16':'—','\x10':'“','\x11':'”'};
+const accents={'¨':'\u0308','´':'\u0301','ˆ':'\u0302','˜':'\u0303','ˇ':'\u030C'};
+const letters=s=>s.replace(/([¨´ˆ˜ˇ])\s?([A-Za-zı])/g,(all,a,c)=>{const one=((c==='ı'?'i':c)+accents[a]).normalize('NFC');return one.length===1?one:all;})
+  .replace(/^(?:[A-Za-z] ){5,}[A-Za-z]$/,all=>all.replace(/ /g,''));
 const tidy=s=>s.replace(/[\x0B-\x11\x15\x16\x1B-\x1F]/g,c=>codes[c]||'').replace(/[ﬀ-ﬆ]/g,c=>ligatures[c]||c).replace(/[\u0000-\u0008\u000B-\u001F\uFFFD]/g,'').replace(/[\u00A0\u2000-\u200A]/g,' ').replace(/[\u200B-\u200D\uFEFF]/g,'');
 
 function bodySize(pages) {
@@ -14,8 +17,9 @@ function bodySize(pages) {
 
 function segments(page,body) {
   const items=page.items.map(i=>({...i,str:tidy(i.str)})).filter(i=>i.str.trim()&&i.size>2);
-  const main=[],small=[];
-  for(const i of items)(i.size<body*.8&&i.str.trim().length<=12?small:main).push(i);
+  const main=[],small=[],capitals=[];
+  const tall=i=>/^[A-ZÀ-Þ]$/.test(i.str.trim())&&i.size>body*2&&items.filter(o=>o!==i&&o.size<body*1.15&&o.x>=i.x+i.w-1&&o.x-i.x-i.w<body*1.5&&o.y<=i.y+body*.4&&o.y>i.y-i.size*.95).length>1;
+  for(const i of items)if(tall(i))capitals.push(i);else (i.size<body*.8&&i.str.trim().length<=12?small:main).push(i);
   const rows=[];
   for(const i of main.sort((a,b)=>a.y-b.y||a.x-b.x)){
     const row=rows.findLast(r=>Math.abs(r.y-i.y)<=Math.min(r.size,i.size)*.32);
@@ -43,7 +47,7 @@ function segments(page,body) {
     let s=null;
     for(const i of r.items){
       const gap=s?i.x-s.x1:0;
-      if(!s||gap>Math.max(1.25*r.size,6)||split!==null&&gap>r.size*.6&&s.x1<=split+1&&i.x>=split-1){s={x0:i.x,x1:i.x+i.w,y:i.y,size:0,parts:[]};out.push(s);}
+      if(!s||gap>Math.max(1.25*r.size,6)||gap>5&&Math.max(i.size,s.parts.at(-1).size)>1.5*Math.min(i.size,s.parts.at(-1).size)&&s.x1-s.x0>i.size||split!==null&&gap>r.size*.6&&s.x1<=split+1&&i.x>=split-1){s={x0:i.x,x1:i.x+i.w,y:i.y,size:0,parts:[]};out.push(s);}
       s.parts.push({str:i.str,x0:i.x,x1:i.x+i.w,size:i.size,font:i.font,mark:false});
       s.x1=Math.max(s.x1,i.x+i.w);
     }
@@ -71,6 +75,10 @@ function segments(page,body) {
   }
   out=out.concat(rest);
   for(const s of out)finish(s);
+  for(const c of capitals){
+    const s=out.filter(s=>s.x0>=c.x+c.w-1&&s.x0-c.x-c.w<body*1.5&&s.y>c.y-c.size*.95&&s.y<=c.y+body*.4).sort((a,b)=>a.y-b.y)[0];
+    if(s)s.capital=c.str.trim();else {const own={x0:c.x,x1:c.x+c.w,y:c.y,size:c.size,parts:[{str:c.str,x0:c.x,x1:c.x+c.w,size:c.size,font:c.font,mark:false}]};finish(own);out.push(own);}
+  }
   return out.filter(s=>plain(s.text).trim());
 }
 function mainSize(s){const n=new Map();for(const p of s.parts)n.set(p.size,(n.get(p.size)||0)+p.str.length);return [...n].sort((a,b)=>b[1]-a[1])[0][0];}
@@ -85,7 +93,7 @@ function finish(s) {
     if(!p.mark)fonts.set(p.font,(fonts.get(p.font)||0)+p.str.trim().length);
   }
   if(mark)text+=MARK_OFF;
-  s.text=text.replace(/\s+/g,' ').trim();
+  s.text=letters(text.replace(/\s+/g,' ').trim());
   s.font=[...fonts].sort((a,b)=>b[1]-a[1])[0]?.[0];
 }
 
@@ -100,7 +108,7 @@ function removeRunning(pages) {
   });
   const need=pages.length<6?Math.max(2,Math.ceil(pages.length/2)):3;
   let removed=0;
-  for(const p of pages){
+  for(const [n,p] of pages.entries()){
     const {first,second,last,beforeLast}=rows.get(p);
     p.segs=p.segs.filter(s=>{
       const top=s.y<=first+2,low=s.y>=last-2;
@@ -108,7 +116,8 @@ function removeRunning(pages) {
       if(!edge)return true;
       const text=plain(s.text).trim(),places=new Set((seen.get(pattern(text))||[]).filter(a=>Math.abs(a.y-s.y)<6).map(a=>a.n));
       const apart=top&&s.y<p.height*.11&&second-first>s.size*1.7||low&&s.y>p.height*.9&&last-beforeLast>s.size*1.7;
-      const gone=pages.length>1&&places.size>=need&&pattern(text).length>1||pageNumber.test(text)&&(top||low)
+      const turns=places.size>1&&(top||low)&&pages.length>3&&pattern(text).length>6&&[...places].every(a=>(a-n)%2===0)&&[...places].some(a=>Math.abs(a-n)===2);
+      const gone=pages.length>1&&(places.size>=need||turns)&&pattern(text).length>1||pageNumber.test(text)&&(top||low)
         ||pages.length>1&&apart&&text.length<110&&/^\d{1,4}\s+\D|\D\s+\d{1,4}$/.test(text)&&!/[.!?]$/.test(text);
       if(gone)removed++;
       return !gone;
@@ -152,21 +161,64 @@ export function findGutter(segs,width) {
   if(cross>(left.length+right.length)*.45||wide(left)<3||wide(right)<3)return null;
   const range=a=>[Math.min(...a.map(s=>s.y)),Math.max(...a.map(s=>s.y))],[a,b]=range(left),[c,d]=range(right);
   if(Math.min(b,d)-Math.max(a,c)<20)return null;
-  const starts=a=>{const n=new Map();for(const s of a){const k=Math.round(s.x0/3);n.set(k,(n.get(k)||0)+1);}return Math.max(...n.values())/a.length;};
+  const starts=all=>{const a=all.filter(s=>s.x1-s.x0>width*.2),n=new Map();for(const s of a){const k=Math.round(s.x0/3);n.set(k,(n.get(k)||0)+1);}return Math.max(...n.values())/a.length;};
   if(starts(left)<.3||starts(right)<.3)return null;
   return best.x;
 }
 
+export function findAside(segs,width) {
+  const all=[...segs].sort((a,b)=>a.y-b.y);
+  let best=null;
+  for(const right of [false,true])for(let at=.1;at<=.38;at+=.006){
+    const x=width*(right?1-at:at);
+    let run=[];
+    const judge=()=>{
+      const near=run.filter(s=>s.x1-s.x0>width*.48),line=median(near.map(s=>s.x0)),last=near.findLast(s=>Math.abs(s.x0-line)<3);
+      if(last&&run.some(s=>s.y>last.y+last.size&&s.x1-s.x0>width*.25&&s.x0>line+width*.08))run=run.filter(s=>s.y<=last.y+last.size*2);
+      const aside=run.filter(s=>right?s.x0>=x:s.x1<=x),main=run.filter(s=>!aside.includes(s)),wide=main.filter(s=>s.x1-s.x0>width*.48);
+      const said=aside.filter(s=>wordy(s.text)>.5);
+      if(said.length<4||wide.length<4||said.reduce((n,s)=>n+s.text.length,0)<50)return;
+      const room=right?Math.min(...aside.map(s=>s.x0))-Math.max(...main.map(s=>s.x1)):Math.min(...main.map(s=>s.x0))-Math.max(...aside.map(s=>s.x1));
+      if(room<5)return;
+      const edge=median(wide.map(s=>s.x0));
+      if(wide.filter(s=>Math.abs(s.x0-edge)<3).length<wide.length*.5)return;
+      if(aside.filter(s=>main.some(m=>Math.abs(m.y-s.y)<.4)).length>aside.length*.7)return;
+      const score=wide.length+aside.length+Math.min(room,20)*.05;
+      if(!best||score>best.score)best={score,aside,main,above:all.filter(s=>s.y<run[0].y&&!run.includes(s)),below:all.filter(s=>s.y>=run[0].y&&!run.includes(s))};
+    };
+    for(const s of all){if(s.x0<x-1&&s.x1>x+1){judge();run=[];}else run.push(s);}
+    judge();
+  }
+  return best;
+}
 function regions(page,columns) {
+  const beside=columns?null:findAside(page.segs,page.width);
+  if(!beside)return inColumns(page,columns);
+  const parts=[beside.above,beside.main,beside.below].map(segs=>inColumns({...page,segs},0)),aside=beside.aside;aside.aside=true;
+  return {two:parts.some(p=>p.two),list:[...parts[0].list,...parts[1].list,aside,...parts[2].list].filter(l=>l.length)};
+}
+function inColumns(page,columns) {
   const {segs,width}=page;
   let gutter=columns===1?null:findGutter(segs,width);
+  if(!columns&&gutter===null&&page.usual){
+    const x=page.usual,wide=a=>a.filter(s=>s.x1-s.x0>width*.25).length,l=segs.filter(s=>s.x1<=x+2),r=segs.filter(s=>s.x0>=x-2);
+    if(wide(l)>1&&wide(r)>1&&segs.length-l.length-r.length<=(l.length+r.length)*.25)gutter=x;
+  }
   if(columns===2&&gutter===null&&segs.length>1){
     const near=segs.map(s=>s.x0).filter(x=>x>width*.42&&x<width*.62);
     gutter=near.length?median(near)-3:width/2;
   }
   if(gutter===null)return {two:false,list:[segs]};
   const left=[],right=[],across=[];
-  for(const s of segs)(s.x1<=gutter+3?left:s.x0>=gutter-3?right:across).push(s);
+  const cells=new Map();for(const s of segs){const k=[...cells.keys()].find(y=>Math.abs(y-s.y)<2)??s.y;cells.set(k,[...(cells.get(k)||[]),s]);}
+  const level=[...cells].sort((a,b)=>a[0]-b[0]).map(([y,r])=>({y,r,many:r.length>3&&r.every(s=>s.x1-s.x0<width*.25)}));
+  for(const c of level){
+    const n=c.r.filter(s=>/^[\d.,%±()–−x-]+$/.test(plain(s.text)));
+    c.row=c.many&&n.length>=c.r.length/2&&n.some(s=>s.x1<gutter)&&n.some(s=>s.x0>gutter);
+  }
+  for(let i=level.length-2;i>=0;i--)if(level[i+1].row&&level[i].r.length>1&&level[i+1].y-level[i].y<level[i].r[0].size*2&&level[i].r.every(s=>/^[A-ZÀ-Þ#|\d]/.test(plain(s.text))&&!/[.,;]$/.test(plain(s.text))))level[i].row=true;
+  const rows=new Set(level.filter(c=>c.row).flatMap(c=>c.r));
+  for(const s of segs)(rows.has(s)?across:s.x1<=gutter+3?left:s.x0>=gutter-3?right:across).push(s);
   across.sort((a,b)=>a.y-b.y);
   const list=[];
   let l=left,r=right;
@@ -186,11 +238,16 @@ function regions(page,columns) {
 
 const wordy=s=>(plain(s).match(/[A-Za-zÀ-ÿ]{3,}/g)||[]).join('').length/Math.max(1,plain(s).replace(/\s/g,'').length);
 const captionStart=/^(?:(?:supplementary|extended data|appendix)\s+)?(?:fig(?:ure|\.)?|table|scheme|algorithm|listing|box|chart|exhibit|plate)\s*(?:[A-Z]?\d+(?:\.\d+)*[a-z]?|[IVX]+)\s*(?:[.:|–—]|$)/i;
-const referencesTitle=/^(?:\d+\.?\s+|[IVX]+\.\s+)?(?:references(?: and notes| cited)?|bibliography|works cited|literature cited|r\s?e\s?f\s?e\s?r\s?e\s?n\s?c\s?e\s?s)$/i;
+const referencesTitle=/^(?:\d+\.?\s+|[IVX]+\.\s+)?(?:references(?: and notes| cited)?|bibliography|works cited|literature cited|r\s?e\s?f\s?e\s?r\s?e\s?n\s?c\s?e\s?s|références(?: bibliographiques)?|bibliographie|literatur(?:verzeichnis)?|referencias(?: bibliográficas)?|bibliografía|referências|riferimenti bibliografici|bibliografia|kaynaklar|literatura)$/i;
 const numbered=/^(?:\d{1,2}(?:\.\d{1,2}){0,3}\.?|[A-Z]\.(?:\d+\.?)*|[IVX]{1,5}\.)\s+[A-ZÀ-Þ]/;
 const namedHead=/^(?:abstract|summary|introduction|background|related work|methods?|materials and methods|results|results and discussion|discussion|conclusions?|limitations|acknowledge?ments?|appendix(?: [A-Z])?|keywords|data availability|funding)\.?$/i;
 
+const publisher=/^(?:Permission to make digital or hard copies|Contents lists available at|journal homepage:|(?:©|Copyright\s*(?:©|\([cC]\)|(?:held |is held )?by\b|\d{4}\b)|& (?=\d{4}))[^.]{0,60}(?:\d{4}|Verlag|Press|Elsevier|Springer|Wiley)|Received:?\s(?:in\s|on\s)?(?=.{0,20}\d).{4,40}(?:accepted|revised|published)|0?\d{3,4}-\d{3}[\dX]\/)/i;
 function blocks(segs,body,font,pageNo) {
+  for(const s of [...segs])if(/^(?:\d{1,2}|[*†‡§])$/.test(s.text)){
+    const own=segs.find(o=>o!==s&&o.x0>s.x1&&o.x0-s.x1<o.size*3&&o.y-s.y>o.size*.1&&o.y-s.y<o.size*.8&&s.size<o.size*.85);
+    if(own){own.text=MARK_ON+s.text+MARK_OFF+own.text;own.x0=s.x0;segs=segs.filter(o=>o!==s);}
+  }
   const lines=[];
   for(const s of [...segs].sort((a,b)=>a.y-b.y||a.x0-b.x0)){
     const line=lines.findLast(l=>Math.abs(l.y-s.y)<=Math.min(l.size,s.size)*.35);
@@ -203,7 +260,9 @@ function blocks(segs,body,font,pageNo) {
     l.text=l.cells.map(c=>c.text).join(' ');
     l.size=Math.max(...l.cells.map(c=>c.size));
     l.wordy=wordy(l.text);
+    l.gaps=l.cells.slice(1).map((c,i)=>[l.cells[i].x1,c.x0]);
   }
+  const level=(a,b)=>!!a&&!!b&&a.gaps.some(g=>b.gaps.some(k=>Math.min(g[1],k[1])-Math.max(g[0],k[0])>a.size*.9));
   const full=lines.filter(l=>l.cells.length===1&&l.x1-l.x0>0);
   const left=median(full.map(l=>l.x0)),right=[...full.map(l=>l.x1)].sort((a,b)=>a-b)[Math.floor(full.length*.8)]||0;
   const steps=[];for(let i=1;i<lines.length;i++){const d=lines[i].y-lines[i-1].y;if(Math.abs(lines[i].size-lines[i-1].size)<1&&d>0&&d<lines[i].size*3)steps.push(d);}
@@ -213,16 +272,20 @@ function blocks(segs,body,font,pageNo) {
   const start=(l,kind)=>{b={kind,page:pageNo,lines:[l],size:l.size,x0:l.x0,y:l.y};out.push(b);};
   let lastBody=-1;lines.forEach((l,i)=>{if(l.size>=body*.94&&l.wordy>.4)lastBody=i;});
   lines.forEach((l,i)=>{
-    const prev=lines[i-1],text=plain(l.text).trim(),gap=prev?l.y-prev.y:0;
+    const prev=lines[i-1],next=lines[i+1],text=plain(l.text).trim(),gap=prev?l.y-prev.y:0;
     const small=l.size<body*.93;
-    const heading=text.length<130&&l.cells.length<=2&&l.wordy>.45&&!/[.,;:]$/.test(text.replace(/\betc\.$/,''))&&
+    const words=(text.match(/[A-Za-zÀ-ÿ]{2,}/g)||[]).length,open=(b?.kind==='text'||b?.kind==='caption')&&prev&&gap<lead*1.35&&Math.abs(l.size-b.size)<body*.12&&l.x0<left+l.size*2&&!/[.!?:]["”’')\]]*$/.test(plain(prev.text));
+    const spans=l.x0<left+l.size*2.5&&l.x1>right-l.size*1.5;
+    const running=l.wordy>.5&&!level(l,prev)&&!level(l,next)&&(l.cells.length<3||words>=l.cells.length*1.8||open&&b.kind==='text'&&b.lines.length>1||/[,(-]$/.test(text)||!!next&&next.cells.length<3&&/^[a-zà-ÿ]/.test(plain(next.text)))&&(open||spans&&(prev?.cells.length===1&&prev.wordy>.5||next?.cells.length===1&&next.wordy>.5))||open&&words>=3&&l.cells.length<=2&&!level(l,next);
+    if(publisher.test(text)&&!open){start(l,'footnote');return;}
+    const heading=!(l.size<=body*1.12&&next&&/^[a-zà-ÿ]/.test(plain(next.text))&&next.y-l.y<lead*1.35&&Math.abs(next.size-l.size)<.6&&l.x1>right-l.size*4)&&text.length<130&&l.cells.length<=2&&l.wordy>.45&&!/[.,;:]$/.test(text.replace(/\betc\.$/,''))&&
       (l.size>body*1.12||(l.font!==font&&l.size>=body*.95&&(numbered.test(text)||namedHead.test(text)||(gap>lead*1.35&&text.length<80&&/^[A-Z]/.test(text)&&lines[i+1]?.font===font))))||
       referencesTitle.test(text)||/^[A-Z]/.test(text)&&namedHead.test(text)&&l.font!==lines[i+1]?.font&&l.cells.length===1||(numbered.test(text)&&text.length<70&&gap>lead*1.3&&!/[.,;]$/.test(text)&&l.x1<right-l.size*3);
-    if(mathy(l)||b?.kind==='equation'&&gap<lead*2.2&&l.wordy<.35&&(l.x0>left+body||l.cells.length>1)){
+    if(!running&&mathy(l)||b?.kind==='equation'&&gap<lead*2.2&&l.wordy<.35&&(l.x0>left+body||l.cells.length>1)){
       if(b?.kind==='equation'&&gap<lead*3)b.lines.push(l);else start(l,'equation');return;
     }
     if(captionStart.test(text)&&(!prev||gap>lead*.9||small)&&!(b?.kind==='text'&&gap<=lead*1.25&&!small&&!/[.!?]$/.test(plain(prev.text)))){start(l,'caption');return;}
-    if(l.cells.length>1&&!heading&&(l.cells.length>2||lines[i+1]?.cells.length>1||prev?.cells.length>1)){
+    if(!running&&l.cells.length>1&&!heading&&(l.cells.length>2||lines[i+1]?.cells.length>1||prev?.cells.length>1)){
       if(b?.kind==='table'&&gap<lead*2.6)b.lines.push(l);else start(l,'table');return;
     }
     const mark=l.text.startsWith(MARK_ON)||/^(?:\d{1,2}|[*†‡§¶])\s?[A-Z]/.test(text);
@@ -240,6 +303,15 @@ function blocks(segs,body,font,pageNo) {
       ||/^(?:[•▪◦‣]|\(?[a-z0-9]{1,2}\)|\[\d{1,3}\])\s/.test(text)&&l.x0<=b.x0+2&&gap>=lead*.8;
     if(breakHere)start(l,b.kind==='caption'&&gap<lead*1.3&&Math.abs(l.size-b.size)<.6?'caption':'text');else b.lines.push(l);
   });
+  out.forEach((c,i)=>{
+    if(c.kind!=='caption'||!/^fig/i.test(plain(c.lines[0].text)))return;
+    for(let n=i-1;n>=0&&['text','table','equation'].includes(out[n].kind);n--){
+      const o=out[n],t=plain(o.lines.map(l=>l.text).join(' '));
+      if(o.kind!=='text')continue;
+      if(/[.!?:;,]$|[a-z]{2}[.!?]\s/.test(t)||!o.lines.every(l=>(l.font!==font||l.size<body*.93)&&l.x1-l.x0<(right-left)*.85))break;
+      o.kind='table';
+    }
+  });
   return out;
 }
 
@@ -253,53 +325,117 @@ function joinLines(lines,vocabulary) {
       const a=cut[1].toLowerCase(),b=go[1].toLowerCase();
       const keep=!text.endsWith('\u00AD')&&!vocabulary.words.has(a+b)&&(vocabulary.hyphens.has(a+'-'+b)||a.length>2&&b.length>2&&vocabulary.words.has(a)&&vocabulary.words.has(b));
       text=(keep?text.slice(0,-1)+'-':text.slice(0,-1))+next;
-    } else text+=(/[-–—/]$/.test(text)&&/^[A-Za-z0-9]/.test(next)&&!/\s[-–—]$/.test(text)?'':' ')+next;
+    } else if(/[A-Za-z]-$/.test(text)&&/^[A-Z]/.test(next)&&vocabulary.names.has(/([A-Za-zÀ-ÿ]+)-$/.exec(text)[1]+/^[A-Za-zÀ-ÿ]+/.exec(next)[0]))text=text.slice(0,-1)+next;
+    else text+=(/[-–—/]$/.test(text)&&/^[A-Za-z0-9]/.test(next)&&!/\s[-–—]$/.test(text)?'':' ')+next;
   }
   return text.replace(/\u00AD/g,'').replace(/\s+([,.;:!?)\]])/g,'$1').replace(/\s+/g,' ').trim();
 }
 function learn(pages) {
-  const words=new Set(),hyphens=new Set();
+  const words=new Set(),hyphens=new Set(),names=new Set();
   for(const p of pages)for(const s of p.segs){
     const list=plain(s.text).split(/\s+/);
     list.forEach((w,i)=>{
       const last=i===list.length-1,clean=w.replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ-]+$/g,'').toLowerCase();
       if(!clean||last&&/-$/.test(w))return;
+      const name=/[a-z][A-Z]/.test(w)&&/[A-Za-zÀ-ÿ]{4,}/.exec(w);if(name)names.add(name[0]);
       if(/^[a-zà-ÿ]+(?:-[a-zà-ÿ]+)+$/.test(clean))hyphens.add(clean);else if(/^[a-zà-ÿ]+$/.test(clean)&&!(i===0&&!/^[A-ZÀ-Þ]/.test(w)))words.add(clean);
     });
   }
-  return {words,hyphens};
+  return {words,hyphens,names};
 }
 
+function listWithoutTitle(found) {
+  if(found.some(b=>b.kind==='heading'&&referencesTitle.test(plain(b.lines.map(l=>l.text).join(' ')))))return;
+  const starts=[];
+  found.forEach((b,i)=>{if(b.kind!=='heading')for(const l of b.lines){const m=/^(\d{1,3})\.\s+[A-ZÀ-Þ]/.exec(plain(l.text));if(m)starts.push({n:+m[1],i});}});
+  for(let s=starts.length-1;s>=0;s--){
+    if(starts[s].n!==1||starts[s].i<found.length*.4)continue;
+    let want=2,end=starts[s].i;
+    for(const t of starts.slice(s+1))if(t.n>=want&&t.n<=want+3){want=t.n+1;end=t.i;}
+    const list=found.slice(starts[s].i,end+1),years=list.flatMap(b=>b.lines).filter(l=>/\b(?:1[89]|20)\d\d\b/.test(plain(l.text))).length;
+    const people=list.flatMap(b=>b.lines).filter(l=>/^\d{1,3}\.\s+(?:[A-ZÀ-Þ]\.|\S+(?:\s\S+)?,?\s+[A-ZÀ-Þ]{1,3}(?:[.,]|\s))/.test(plain(l.text))).length;
+    if(want<=8||years<want*.6||people<starts.slice(s).length*.5)continue;
+    for(let i=starts[s].i;i<found.length&&(i<=end||found[i].kind==='text'&&/^[a-z\d]/.test(plain(found[i].lines[0].text)));i++)if(['text','table','equation','footnote'].includes(found[i].kind))found[i].kind='reference';
+    return;
+  }
+}
+
+const source=t=>/\b(?:1[89]|20)\d\d[a-z]?\b|\bdoi\b|https?:|\barXiv\b|\bpp?\.\s?\d|\bin press\b|\bet al\.$|^\[\d+\]/i.test(t);
+const lettered=/^(?:appendix\b|supplement|[A-Z](?:\.\d+)*\.?\s|acknowledg|about the)/i;
+const capitals=/^[A-Z](?:\.\d+)*\.?\s+(?=(?:.*[A-Z]){5})[A-Z\d][A-Z\d\s:'’&()/–-]*$/;
+const life=/\b(?:received|earned|obtained|holds) (?:the|his|her|their|an?) .{0,40}(?:degree|Ph\.?\s?D|B\.?\s?S|M\.?\s?S)|\bis (?:currently |now )?(?:an?|the) .{0,60}(?:professor|student|researcher|engineer|scientist|fellow|member)\b/i;
+function sources(found,body) {
+  const about=found.map(b=>plain(b.lines.map(l=>l.text).join(' ')).trim());
+  const said=i=>{const t=about[i],n=t.split(/\s+/).length;return ['text','footnote'].includes(found[i].kind)&&n>=18&&!source(t)&&!life.test(t)&&(t.match(/\b(?:the|of|and|that|is|are|was|were|we|to|in|for|with|as|by|this|it)\b/gi)||[]).length/n>=.22;};
+  let inside=false,from=0;
+  found.forEach((b,i)=>{
+    const t=about[i];
+    if(b.kind==='heading'){
+      if(referencesTitle.test(t)){inside=true;from=i;return;}
+      if(inside&&(lettered.test(t)||b.size>body*1.12))inside=false;
+      return;
+    }
+    if(!inside)return;
+    if(b.lines.length<3&&t.length<90&&capitals.test(t)&&![i+1,i+2].every(n=>found[n]&&source(about[n]))){b.kind='heading';inside=false;return;}
+    if(said(i)&&(t.split(/\s+/).length>=70||[1,2,3,4,5].some(n=>found[i+n]&&said(i+n)))){
+      inside=false;
+      for(let n=i-1;n>from&&i-n<4&&!source(about[n])&&/^[A-Z\d]/.test(about[n])&&/[.!?\]]$/.test(about[n-1]);n--)if(found[n].was)found[n].kind=found[n].was;
+      return;
+    }
+    if((b.kind!=='footnote'||!b.lines[0].text.startsWith(MARK_ON))&&['text','footnote','table','equation'].includes(b.kind)){b.was=b.kind;b.kind='reference';}
+  });
+}
+
+export const READING=3;
 export function readPages(input,{columns=0}={}) {
   const body=bodySize(input);
   const pages=input.map(p=>({width:p.width,height:p.height,segs:segments(p,body)}));
   const empty=pages.flatMap((p,i)=>p.segs.reduce((n,s)=>n+plain(s.text).length,0)<8?[i+1]:[]);
   const numbers=removeLineNumbers(pages),running=removeRunning(pages),vocabulary=learn(pages);
+  for(const p of pages)for(const s of p.segs)if(s.capital){
+    const next=(/^[a-zà-ÿ]+/.exec(s.text)||[''])[0],apart=/^[AI]$/.test(s.capital)&&vocabulary.words.has(next)&&!vocabulary.words.has(s.capital.toLowerCase()+next);
+    s.text=s.capital+(apart?' ':'')+s.text;
+  }
   const fonts=new Map();
   for(const p of pages)for(const s of p.segs)if(Math.abs(s.size-body)<=.6)fonts.set(s.font,(fonts.get(s.font)||0)+s.text.length);
   const font=[...fonts].sort((a,b)=>b[1]-a[1])[0]?.[0];
+  const gutters=pages.map(p=>findGutter(p.segs,p.width)).filter(x=>x!==null);
+  if(gutters.length&&gutters.length>=pages.length*.4)for(const p of pages)p.usual=median(gutters);
   const found=[],twoColumns=[];
   pages.forEach((p,n)=>{
     const {two,list}=regions(p,columns);
     if(two)twoColumns.push(n+1);
-    for(const r of list)found.push(...blocks(r,body,font,n+1));
-  });
-  const out=[];let inReferences=false;
-  for(const b of found){
-    if(b.kind==='heading'){
-      const t=plain(b.lines.map(l=>l.text).join(' '));
-      if(referencesTitle.test(t))inReferences=true;
-      else if(inReferences&&(/^(?:appendix|supplement|[A-Z]\.?\s|acknowledg|about the)/i.test(t)||b.size>body*1.12))inReferences=false;
+    for(const r of list){
+      const own=blocks(r,body,font,n+1);
+      if(r.aside&&(n===0||median(r.map(s=>s.size))<body*.93))for(const b of own)b.kind='footnote';
+      found.push(...own);
     }
-    if(inReferences&&(b.kind!=='footnote'||!b.lines[0].text.startsWith(MARK_ON))&&['text','footnote','table','equation'].includes(b.kind))b.kind='reference';
+  });
+  for(let i=found.length-1;i>0;i--){
+    const a=found[i-1],b=found[i];
+    if(a.kind==='heading'&&b.kind==='heading'&&a.page===b.page&&a.size>body*1.4&&Math.abs(a.size-b.size)<.6&&b.y>a.lines.at(-1).y&&b.y-a.lines.at(-1).y<b.size*1.6){a.lines.push(...b.lines);found.splice(i,1);}
+  }
+  listWithoutTitle(found);
+  sources(found,body);
+  const out=[];
+  for(const b of found){
     if(b.kind==='text'||b.kind==='reference'){
       let i=out.length-1;
-      while(i>=0&&['footnote','caption','table'].includes(out[i].kind)&&out.length-i<9)i--;
+      const skip=kinds=>{let n=out.length-1;while(n>=0&&kinds.includes(out[n].kind)&&out.length-n<60)n--;return n;};
+      i=skip(['footnote','caption','table']);
+      const far=skip(['footnote','caption','table','equation']);
+      if(far<i&&out.slice(far+1).some(o=>o.kind==='caption')&&out[far+1].kind!=='equation'&&!/\b(?:as|by|is|are|with|where|that|have|get)$/.test(plain(out[far]?.lines.at(-1).text||'')))i=far;
       const before=out[i],end=before?.kind===b.kind?plain(before.lines.at(-1).text):'';
       if(end&&(before.page!==b.page||before!==out.at(-1)||/^[a-zà-ÿ]/.test(plain(b.lines[0].text)))&&!/[.!?:]["”’')\]\uE001]*$/.test(end)&&(/^[a-zà-ÿ(\[\d]/.test(plain(b.lines[0].text))||/[-,;(]$/.test(end)||!/^[A-Z]/.test(plain(b.lines[0].text))||/[a-z]$/.test(end))&&!(b.kind==='reference'&&/^\[\d+\]/.test(plain(b.lines[0].text)))){before.lines.push(...b.lines);continue;}
     }
     out.push(b);
   }
+  const title=out.findIndex(b=>b.kind==='heading'),about=b=>plain(b.lines.map(l=>l.text).join(' '));
+  out.forEach((b,i)=>{
+    if(b.page>1||i>8)return;
+    if(b.kind==='heading'&&/^journal homepage/i.test(out[i+1]?about(out[i+1]):'')||b.kind==='text'&&i<title&&/\(\d{4}\)\s*[\d–,\s-]+$/.test(about(b))&&about(b).length<110)b.kind='footnote';
+  });
+  for(const b of out)if(b.kind==='text'&&b.page===1){const t=plain(b.lines.map(l=>l.text).join(' '));if(t.length<260&&/@[\w-]+\.\w/.test(t)&&!/[a-z]{3,}[.:;]\s+[A-Z]/.test(t))b.kind='footnote';}
   const result=out.map(b=>({kind:b.kind,page:b.page,text:joinLines(b.lines,vocabulary)})).filter(b=>plain(b.text).trim());
   return {blocks:result,info:{pages:pages.length,twoColumns,empty,running,numbers}};
 }
